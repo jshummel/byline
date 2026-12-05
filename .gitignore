@@ -1,0 +1,31 @@
+# Raw corpus — copyrighted third-party material; never commit (SPEC §13 risk #6)
+arts-and-culture-feature-pairs/
+
+# Secrets & local config
+.env
+*.env
+!.env.example
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Generated data (regenerable from corpus + pipeline; SPEC §10)
+data/raw/
+data/derived/
+data/indices/
+*.npy
+outputs/
+experiments/*/logs/
+notebooks/
+
+# OS / editor
+.DS_Store
+Thumbs.db

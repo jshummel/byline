@@ -1,5 +1,5 @@
 # Raw corpus — copyrighted third-party material; never commit (SPEC §13 risk #6)
-arts-and-culture-feature-pairs/
+corpus/
 
 # Secrets & local config
 .env
@@ -17,14 +17,20 @@ dist/
 .ruff_cache/
 .mypy_cache/
 
-# Generated data (regenerable from corpus + pipeline; SPEC §10)
-data/raw/
-data/derived/
-data/indices/
+# Generated data (regenerable from corpus + pipeline; SPEC §10) — keep dir placeholders
+data/raw/*
+!data/raw/.gitkeep
+data/derived/*
+!data/derived/.gitkeep
+data/indices/*
+!data/indices/.gitkeep
 *.npy
-outputs/
-experiments/*/logs/
-notebooks/
+outputs/*
+!outputs/.gitkeep
+experiments/*/
+!experiments/.gitkeep
+notebooks/*
+!notebooks/.gitkeep
 
 # OS / editor
 .DS_Store

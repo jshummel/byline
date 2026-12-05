@@ -24,7 +24,7 @@ stack approved 2026-12-05) — read the relevant section before building.
 - Corpus facts: `ls arts-and-culture-feature-pairs | wc -l` → 116 files = 58 pairs (verified 2026-12-05)
 
 ## Layout
-- `arts-and-culture-feature-pairs/` — RAW corpus, **read-only, never mutate** (58 interview/article pairs; `NN-interview-*` ↔ `NN-article-*`)
+- `corpus/arts-and-culture-feature-pairs/` — RAW corpus, **read-only, never mutate**, git-ignored (58 interview/article pairs; `NN-interview-*` ↔ `NN-article-*`)
 - `SPEC.md` — the design doc: phases (§11), stack (§9), schema (§4.2), risks (§13)
 - `corpus/`, `data/{raw,derived,indices}/`, `src/byline/`, `prompts/`, `configs/`,
   `experiments/`, `evals/`, `outputs/` — planned layout (SPEC §10); **not created yet**
@@ -39,12 +39,14 @@ stack approved 2026-12-05) — read the relevant section before building.
 6. Never claim something works unless you ran it. If you could not run it, say so.
 7. If requirements are ambiguous, ask one concise question rather than guess.
 8. Do not add dependencies without asking — the stack list (SPEC §9.7) is approved and closed; torch/FAISS/Ollama are explicitly excluded (§9.8).
+9. **Never commit or push.** The user is the final authority: they review completed, tested work and commit/push themselves (rule set 2026-12-05).
 
 ## Boundaries
 - **Never modify `arts-and-culture-feature-pairs/`** (raw corpus). Normalization goes to `data/raw/`, derivation to `data/derived/` (SPEC §8 load-bearing principle).
 - Never extract thought-chains from held-out eval pairs (SPEC §11 Phase 5 rule).
 - Keep model access behind the OpenAI-compatible HTTP API (`llama-server`); no in-venv inference libraries, no Ollama (§9.2).
 - Ask first: new dependencies, schema changes to the thought-chain format (§4.2), deleting corpus-derived data, anything that publishes corpus text (copyright, SPEC §13 #6).
+- Never commit or push — the user does it (see working rule 9).
 - Do not edit: generated files under `data/derived/` and `data/indices/` (regenerate them).
 
 ## Memory protocol

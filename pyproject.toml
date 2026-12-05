@@ -1,0 +1,40 @@
+[project]
+name = "byline"
+version = "0.1.0"
+description = "Local-first authorial cognition & writing system (see SPEC.md)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "openai>=1.40",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "spacy>=3.7",
+    "numpy>=1.26",
+    "typer>=0.12",
+    "rich>=13.7",
+]
+
+[project.scripts]
+byline = "byline.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/byline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

@@ -8,6 +8,12 @@
 - Alternatives considered: Ollama / in-venv inference (rejected); sentence-transformers+torch (fallback only); FAISS/Qdrant/Postgres/graph DB (deferred until evidence); orchestration frameworks (rejected — linear pipeline).
 - Consequences: Stack changes require a decision update here and in SPEC; fine-tuning gated behind Phase 6 (RQ6).
 
+## 2026-12-05: User is sole commit/push authority
+- Status: accepted
+- Context: First commit made at user request; user then set a standing rule.
+- Decision: The agent never commits or pushes. User commits/pushes after reviewing completed work with passing tests (typically per phase/feature).
+- Consequences: Agents leave work staged-but-uncommitted (or just uncommitted); never run `git commit`/`git push` unprompted.
+
 ## 2026-12-05: Kit configured for a spec-only repo
 - Status: accepted
 - Context: bootstrap-project found no code, no git, no CI, no tests — only SPEC.md + corpus.

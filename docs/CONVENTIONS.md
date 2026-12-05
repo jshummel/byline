@@ -5,6 +5,10 @@
 
 No code exists yet, so these are grounded in SPEC.md decisions and will be enforced once code lands.
 
+## Commits
+- Conventional Commits, short subject line, e.g. `feat: scaffold project per SPEC §9-10`, `fix: ...`, `test: ...`, `docs: ...`. No multi-paragraph messages unless asked.
+- The user commits and pushes (AGENTS.md rule 9); the agent only prepares work.
+
 ## Data boundaries (load-bearing, SPEC §8)
 - `arts-and-culture-feature-pairs/` and `data/raw/` are read-only after creation.
   - Good: `byline normalize` writes cleaned text to `data/raw/01/article.txt`.

@@ -27,8 +27,15 @@ data/indices/*
 *.npy
 outputs/*
 !outputs/.gitkeep
+
+# Human-eval sheets contain verbatim corpus excerpts; keep rubric templates only
+evals/*
+!evals/.gitkeep
+!evals/rubrics/
 experiments/*/
 !experiments/.gitkeep
+# Hand-experiment artifacts are durable docs (referenced from DECISIONS)
+!experiments/pair01-hand-experiment/
 notebooks/*
 !notebooks/.gitkeep
 

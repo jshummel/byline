@@ -1,5 +1,10 @@
 """byline CLI (SPEC §9.1). Grows phase by phase; see docs/PLAN.md."""
 
+import json
+from dataclasses import asdict
+from pathlib import Path
+from typing import Annotated
+
 import typer
 
 from byline.common.config import Settings
@@ -23,6 +28,33 @@ def config() -> None:
     typer.echo(f"embed_dim:      {s.embed_dim}")
     typer.echo(f"corpus_dir:     {s.corpus_dir}")
     typer.echo(f"configured:     {s.is_configured}")
+
+
+@app.command()
+def manifest(
+    corpus: Annotated[
+        Path | None, typer.Option(help="Corpus dir (default: settings.corpus_dir).")
+    ] = None,
+    out: Annotated[Path, typer.Option(help="Output JSONL path.")] = Path(
+        "data/derived/manifest.jsonl"
+    ),
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Audit summary only; write nothing.")
+    ] = False,
+) -> None:
+    """Phase 0: audit the corpus and build data/derived/manifest.jsonl (SPEC §11)."""
+    from byline.ingest.manifest import build_manifest, summarize
+
+    corpus_dir = corpus or Settings().corpus_dir
+    rows = build_manifest(corpus_dir)
+    typer.echo(summarize(rows))
+    if dry_run:
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(asdict(r), ensure_ascii=False) + "\n")
+    typer.echo(f"wrote {len(rows)} rows -> {out}")
 
 
 if __name__ == "__main__":

@@ -23,3 +23,10 @@
 - State: manifest is the Phase 0 data foundation; interviewee/venue/exhibition deliberately `"verify"` (regex-unsafe; Phase 2 human/LLM pass). Phase 0 step 3 (segmentation w/ span IDs) and step 4 (permissions check) NOT done.
 - Next: Phase 0 step 3 segmentation, or Phase 1 (needs spaCy en_core_web_sm — ask first). Permissions question (step 4) needs user answer.
 - Open questions: actx articles for pairs 84/85 have "_wilson" in filename but no byline text — feeds the actx-authorship question; 21 articles need completeness verification.
+
+## 2026-12-05 (5)
+- Done: Phase 0 step 3 — format-adaptive segmentation with stable span IDs. `src/byline/segment/segments.py` (per-format rules driven by manifest `interview_format`) + `src/byline/segment/store.py` (idempotent JSONL/SQLite writers) + `byline segment` CLI (`--dry-run`). Outputs: `data/derived/segments.jsonl` + `data/derived/byline.db`, 3479 spans / 58 pairs (interview 2625, article 854; sections: header 74, author_shorthand 2098, question_prompt 130, qa_answer 84, title 58, paragraph 743, byline 53, unlabeled 239). Corpus untouched.
+- Verified: ex_015 (pair 01) round-trips the §16 hand experiment verbatim (lines 15–15); unique (pair_id, span_id); no empty spans; every span's text reconstructs exactly from source lines (0 mismatches, all 3479); both sides present for all 58 pairs. 24 tests pass (`tests/test_segments.py` new). ruff clean.
+- QA prompt classification audited over all 19 qa files: dash/numbered/interrogative-inversion + short-fragment rules; residual mislabels are conservative (answer text never lost, only prompt-exclusion may be wrong).
+- Next: Phase 0 step 4 (permissions answer needed from user), then Phase 1 (spaCy en_core_web_sm — ask first).
+- Open questions: scaffold+manifest+segmentation all still uncommitted (user commits); 4 verify-format interviews (30, 50, 55, 58) segmented line-based with `format_uncertain` flag — needs human look.

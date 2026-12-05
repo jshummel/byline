@@ -7,4 +7,6 @@
 - Pair IDs are non-contiguous (01…85, 58 pairs) — always key off filename prefixes, never sequence assumptions.
 - 2 of the 3 actx articles (pairs 84, 85) have "_wilson" in the filename but NO byline text in the body — actx authorship still unconfirmed; don't infer from filenames.
 - Pair-01 notes contain pasted press-release boilerplate (lines 5–9) mixed with author shorthand — never treat every notes line as an author observation.
-- `llama-server` is a local build at `~/Applications/projects/llama.cpp/build/bin/`, not on PATH — models must be started manually before any LLM-backed run.
+- `llama-server` is a local build at `~/Applications/projects/llama.cpp/build/bin/`, not on PATH — models must be started manually before any LLM-backed run.- Article paragraph joins must handle title/byline lines with NO terminal punctuation and wrapped mid-paragraph lines — a naive "join unless blank line" rule over-merges; end `cur` after the title span.
+- Q&A question prompts often continue past the "?" ("—Can I get a bio? Feel free to use bullet points.") and answers often END with a rhetorical "?" — classify both directions conservatively (interrogative + aux inversion; short fragments); a wrong prompt label never loses text.
+- A span added to output AND kept in the paragraph accumulator silently duplicates its span_id — SQLite UNIQUE only catches it if you run the store; assert uniqueness in tests.

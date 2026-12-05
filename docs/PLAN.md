@@ -1,41 +1,51 @@
-# Plan: SPEC §4.2 schema revision (v1.2) + Phase 0 corpus audit
+# Plan: Phase 0 step 3 — format-adaptive segmentation with stable span IDs
 
-Goal: Fold the 5 schema gaps found in the pair-01 hand experiment (FINDINGS.md §6) into SPEC §4.2,
-then build `data/derived/manifest.jsonl` covering 100% of 58 pairs (SPEC §11 Phase 0 steps 1–2).
-Out of scope: segmentation (Phase 0 step 3), permissions sign-off (step 4, user decision),
-normalized copies in data/raw/ (not needed — corpus is already UTF-8), any LLM calls.
+Goal: Segment every interview (format-adaptive: Q&A blocks / line-based notes) and every article
+(paragraph passages) into stable span-ID'd excerpts/passages, written to `data/derived/segments.jsonl`
++ a SQLite `spans` table (SPEC §11 Phase 0 step 3, §4.2 v1.2 offsets).
+Out of scope: semantic `source_section` labeling beyond clear structural patterns (press_boilerplate vs
+author_shorthand is a Phase 2 semantic pass), alignment (Phase 2), permissions sign-off (step 4),
+spaCy/sentence segmentation (Phase 1), any LLM calls.
 
-Approved by user in conversation 2026-12-05 ("complete both ... and then Phase 0").
-
-Approach: Schema changes are additive fields only (offsets, speaker, source_section,
-narrative_structure.tier, alignments block) — no restructuring. For the manifest, a deterministic
-Python module `src/byline/ingest/manifest.py` + `byline manifest` CLI command: parse pair files,
-classify format heuristically (filename hints + content shape), detect byline/completeness, extract
-header metadata where a clear pattern exists, and mark everything else `"verify"` rather than
-guessing. Rejected: LLM-assisted extraction (no llama-server running; Phase 0 acceptance does not
-require it) and hand-editing JSONL (not reproducible).
+Approach: Pure-Python, deterministic (stdlib only — no new deps). Span IDs follow the pair-01
+experiment convention: `ex_NNN` / `pass_NNN` where NNN is the source line number (verified:
+`ex_015` ↔ notes line 15, `pass_008` ↔ article line 8). Q&A files segment on question lines
+(`—...?` pattern): each question is a `question_prompt` excerpt, the following block is one
+`qa_answer` excerpt. Notes files use non-empty lines as excerpt units, with `header` (leading block
+before first blank line) and `question_prompt` (lines ending "?") labeled structurally; everything
+else is `author_shorthand` (boilerplate detection deferred — press copy in notes is formal prose
+indistinguishable from shorthand by regex without false positives; LESSONS: pair 01 boilerplate).
+Articles segment on blank-line-separated paragraphs (corpus articles are one line per paragraph, so
+passage number == start line); first line labeled `title` when a second line follows. Files with
+`interview_format == "verify"` fall back to line-based segmentation + `format_uncertain` flag rather
+than being skipped. Rejected: spaCy sentence segmentation (model not installed; Phase 1 owns it);
+LLM-assisted segmentation (no llama-server; Phase 0 must be deterministic); separate DB-per-pair
+(one `spans.db` is simpler and pairs are queryable via `pair_id` column).
 
 Files to touch:
-- SPEC.md — §4.2 schema + version header v1.2, DECISIONS note
-- docs/DECISIONS.md — record approved schema revision
-- src/byline/ingest/manifest.py — new: pair scan, format classify, manifest row builder
-- src/byline/cli.py — add `manifest` command
-- tests/test_manifest.py — new: format classification + completeness heuristics on fixtures
-- data/derived/manifest.jsonl — generated output (58 rows)
-- docs/PROGRESS.md, docs/LESSONS.md — close-out
+- src/byline/segment/segments.py — new: segmentation logic (interview qa/notes, article passages)
+- src/byline/segment/store.py — new: SQLite writer + schema (stdlib sqlite3)
+- src/byline/cli.py — add `segment` command (JSONL + SQLite outputs, `--dry-run`)
+- tests/test_segments.py — new: behavior tests on real corpus fixtures (pairs 01 notes, 02 qa, article 01)
+- data/derived/segments.jsonl — generated output
+- data/derived/byline.db — generated SQLite
+- docs/PLAN.md, docs/PROGRESS.md, docs/LESSONS.md — close-out
 
 Risks / unknowns:
-- Pair numbering is non-contiguous (58 pairs, numbers to 59) — derive pair_id from filename, not sequence.
-- Interviewee/venue/extraction heuristics vary wildly across notes files → emit `"verify"` when unsure.
-- `article_complete` is a heuristic verdict; byline-missing articles get `"verify"`.
+- Q&A question-line shape may vary beyond `—...?` (e.g. pairs 30/50/55/58 are format `verify`);
+  fallback path + audit flags cover this, but a mis-split Q&A block is possible → spot-check summary stats.
+- Notes header extent (how many leading lines are header) is heuristic: use the leading block up to
+  the first blank line; mislabels are cheap (structural only, no meaning asserted).
+- SQLite schema changes later need a migration note; keep schema minimal (span_id PK).
 
 Steps:
-- [x] 1. Edit SPEC.md §4.2 (schema fields + prose); bump version to v1.2 (verify: read diff; ruff n/a)
-- [x] 2. Record decision in docs/DECISIONS.md (verify: file updated)
-- [x] 3. Write src/byline/ingest/manifest.py + CLI command (verify: `uv run byline manifest --help`)
-- [x] 4. Tests for classify/complete heuristics (verify: `uv run pytest -q`)
-- [x] 5. Generate data/derived/manifest.jsonl (verify: 58 rows, every row has format + article_complete verdict, corpus untouched: `git status`/checksums n/a — corpus is untracked, verify via file count 116)
-- [x] 6. Close-out: full check, PROGRESS.md, LESSONS.md
+- [ ] 1. Write src/byline/segment/segments.py + tests/test_segments.py (verify: `uv run pytest -q`)
+- [ ] 2. Write src/byline/segment/store.py (SQLite schema + upsert writer) (verify: pytest)
+- [ ] 3. Add `byline segment` CLI (verify: `uv run byline segment --dry-run` prints per-format stats)
+- [ ] 4. Generate data/derived/segments.jsonl + data/derived/byline.db; sanity: pair 01 ex_015 text ==
+  "Sending this stuff..." and article pass_008 == the "act of faith" passage (verify: jq/python check)
+- [ ] 5. Close-out: full check (`uv run pytest` + `uv run ruff check .`), PROGRESS.md, LESSONS.md
 
-Done when: `uv run pytest` + `uv run ruff check .` pass; manifest.jsonl has 58 rows each with a
-format class and article_complete verdict; SPEC §4.2 v1.2 in place; corpus file count still 116.
+Done when: `uv run pytest` + `uv run ruff check .` pass; segments.jsonl covers 58/58 pairs
+(every pair has ≥1 interview excerpt and ≥1 article passage); span IDs stable and matching the
+pair-01 experiment convention; corpus untouched (116 files); SQLite queryable by pair_id.

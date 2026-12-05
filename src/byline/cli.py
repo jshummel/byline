@@ -57,5 +57,35 @@ def manifest(
     typer.echo(f"wrote {len(rows)} rows -> {out}")
 
 
+@app.command()
+def segment(
+    corpus: Annotated[
+        Path | None, typer.Option(help="Corpus dir (default: settings.corpus_dir).")
+    ] = None,
+    jsonl_out: Annotated[Path, typer.Option(help="Output JSONL path.")] = Path(
+        "data/derived/segments.jsonl"
+    ),
+    db_out: Annotated[Path, typer.Option(help="Output SQLite path.")] = Path(
+        "data/derived/byline.db"
+    ),
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Print per-format stats; write nothing.")
+    ] = False,
+) -> None:
+    """Phase 0: segment interviews/articles into stable span IDs (SPEC §11)."""
+    from byline.segment.segments import build_segments, summarize
+    from byline.segment.store import write_jsonl, write_sqlite
+
+    corpus_dir = corpus or Settings().corpus_dir
+    spans = build_segments(corpus_dir)
+    typer.echo(summarize(spans))
+    if dry_run:
+        return
+    n = write_jsonl(spans, jsonl_out)
+    typer.echo(f"wrote {n} spans -> {jsonl_out}")
+    n = write_sqlite(spans, db_out)
+    typer.echo(f"wrote {n} spans -> {db_out}")
+
+
 if __name__ == "__main__":
     app()

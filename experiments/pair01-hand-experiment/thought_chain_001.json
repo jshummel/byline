@@ -1,0 +1,129 @@
+{
+  "id": "thought_001",
+  "pair_id": "01",
+  "source_document": "interview_01",
+  "output_document": "article_01",
+  "interview_format": "notes",
+  "operation": "theme_extraction",
+  "evidence": [
+    {
+      "source_id": "interview_01",
+      "excerpt_id": "ex_019",
+      "line": 19,
+      "text": "A prayer in gold",
+      "format": "notes",
+      "tier": "author_documented"
+    },
+    {
+      "source_id": "interview_01",
+      "excerpt_id": "ex_018",
+      "line": 18,
+      "text": "It's really about acts of faith",
+      "format": "notes",
+      "tier": "author_documented"
+    },
+    {
+      "source_id": "interview_01",
+      "excerpt_id": "ex_015",
+      "line": 15,
+      "text": "Sending this stuff as an act of faith to a place they will probably never go, Paris Lisbon, Messina Italy, to the other end of mediterranean in Jerusalem",
+      "format": "notes",
+      "tier": "author_documented"
+    },
+    {
+      "source_id": "interview_01",
+      "excerpt_id": "ex_020",
+      "line": 20,
+      "text": "The dazzling quality of it can seem almost kind of kitschy to a modernist taste",
+      "format": "notes",
+      "tier": "author_documented"
+    },
+    {
+      "source_id": "interview_01",
+      "excerpt_id": "ex_021",
+      "line": 21,
+      "text": "We have to back up and put ourselves in the mindset of the people of the time, this was like building a cathedral or church except you were sending it off to this holy site",
+      "format": "notes",
+      "tier": "author_documented"
+    },
+    {
+      "source_id": "interview_01",
+      "excerpt_id": "ex_017",
+      "line": 17,
+      "text": "We are secular, but we have to recognize the power of that faith that infused the making of the things",
+      "format": "notes",
+      "tier": "author_documented"
+    }
+  ],
+  "observations": [
+    {
+      "text": "Royal opulence could read as kitsch to a modernist taste; the author reframes it as devotion, not display.",
+      "tier": "author_documented",
+      "evidence_ids": ["ex_020", "ex_021"],
+      "speaker_note": "author shorthand L20-21, later quoted verbatim by Shackelford in article L10"
+    },
+    {
+      "text": "The act of donating the objects was itself a pilgrimage for commissioners who would never travel there.",
+      "tier": "author_documented",
+      "evidence_ids": ["ex_015"],
+      "speaker_note": "likely Shackelford paraphrase in author shorthand; article L8 attributes it to him"
+    },
+    {
+      "text": "A secular institution/audience must recognize the power of the faith that made these objects.",
+      "tier": "author_documented",
+      "evidence_ids": ["ex_017"]
+    }
+  ],
+  "relationships": [
+    {
+      "source": "modernist_taste",
+      "target": "dazzling_opulence",
+      "relationship": "tension",
+      "tier": "model_inferred"
+    },
+    {
+      "source": "donation",
+      "target": "pilgrimage",
+      "relationship": "equivalence",
+      "tier": "model_inferred"
+    },
+    {
+      "source": "secular_viewer",
+      "target": "faith_infused_objects",
+      "relationship": "required_recognition",
+      "tier": "model_inferred"
+    }
+  ],
+  "interpretations": [
+    {
+      "text": "The dazzling objects are a 'prayer in gold' \u2014 devotion made material; opulence as an act of faith rather than display.",
+      "confidence": 0.95,
+      "tier": "author_documented",
+      "evidence_ids": ["ex_019", "ex_018", "ex_015", "ex_020"]
+    }
+  ],
+  "central_theme": "Faith made material: royal opulence as an act of devotion",
+  "narrative_structure": {
+    "template": "observation -> evidence -> interpretation -> conclusion",
+    "mapping": [
+      "observation: Louis XIV opulence framing (article L2)",
+      "evidence: exhibition facts, rarity, survival-vs-melted-down (L3-L8)",
+      "interpretation: acts of faith / donation-as-pilgrimage / prayer in gold (L8-L10)",
+      "conclusion: must be experienced in person, light on jewels (L15-L17, closing quote)"
+    ],
+    "tier": "model_inferred",
+    "note": "no tier field in SPEC \u00a74.2 schema; added here (gap #4 in FINDINGS.md)"
+  },
+  "title_link": {
+    "article_title": "A Prayer in Gold: Holy treasures make the pilgrimage to Fort Worth's Kimbell Art Museum",
+    "note_source": "ex_019",
+    "verified": true,
+    "verification": "verbatim phrase 'A prayer in gold' at notes L19; reused in article title (L1) and Shackelford quote (L10)"
+  },
+  "output_references": [
+    { "document_id": "article_01", "passage_id": "pass_001", "line": 1, "role": "title" },
+    { "document_id": "article_01", "passage_id": "pass_008", "line": 8, "role": "act-of-faith quote" },
+    { "document_id": "article_01", "passage_id": "pass_010", "line": 10, "role": "prayer-in-gold quote" }
+  ],
+  "confidence_overall": 0.95
+}

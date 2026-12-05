@@ -3,7 +3,7 @@
 **Project name:** Byline
 **Repo:** `byline`
 **Project type:** Local-first LLM / RAG / NLP research
-**Status:** Build-ready specification (v1.1, grounded in the actual corpus; stack approved 2026-12-05)
+**Status:** Build-ready specification (v1.2, grounded in the actual corpus; stack approved 2026-12-05; §4.2 schema revised 2026-12-05 after the pair-01 hand experiment — approved by user)
 **Author modeled:** Lindsey Wilson (Dallas–Fort Worth arts & culture feature writer)
 **Primary objective:** Learn observable writing patterns, editorial reasoning, and narrative construction from an author's existing interview → article pairs, and reproduce them via structured multi-channel retrieval before considering fine-tuning.
 
@@ -170,7 +170,10 @@ Each entry links: evidence (source excerpts) → observations → relationships 
   "evidence": [
     { "source_id": "interview_01", "excerpt_id": "ex_013",
       "text": "It's really about acts of faith",
-      "format": "notes", "tier": "author_documented" }
+      "format": "notes", "tier": "author_documented",
+      "offset": { "line": 13, "char_start": 0, "char_end": 28 },
+      "source_section": "author_shorthand",
+      "speaker": "interviewee" }
   ],
   "observations": [
     { "text": "Professional/religious grandeur is an act of faith, not mere display.",
@@ -185,8 +188,16 @@ Each entry links: evidence (source excerpts) → observations → relationships 
       "confidence": 0.9, "tier": "author_documented",
       "evidence_ids": ["ex_013", "ex_017"] }
   ],
+  "alignments": [
+    { "excerpt_id": "ex_013", "passage_id": "pass_008",
+      "match": "near_verbatim", "confidence": 0.9, "tier": "model_inferred" }
+  ],
   "central_theme": "Faith made material / rarity of survival",
-  "narrative_structure": ["anecdote", "underlying_theme", "broader_implication"],
+  "narrative_structure": {
+    "template": "anecdote -> underlying_theme -> broader_implication",
+    "mapping": ["…which article passage plays which role…"],
+    "tier": "model_inferred"
+  },
   "title_link": { "article_title": "A Prayer in Gold: …", "note_source": "ex_013" },
   "output_references": [
     { "document_id": "article_01", "passage_id": "pass_008" }
@@ -194,6 +205,26 @@ Each entry links: evidence (source excerpts) → observations → relationships 
   "confidence_overall": 0.88
 }
 ```
+
+**Schema fields added 2026-12-05 (v1.2, after the pair-01 hand experiment — see
+`experiments/pair01-hand-experiment/FINDINGS.md` §6):**
+
+- `evidence[].offset` — line/char span in the source file. Excerpt IDs alone are not
+  reproducible; notes-format files use lines as the natural excerpt unit.
+- `evidence[].source_section` — where in the source the excerpt came from:
+  `header` | `press_boilerplate` | `question_prompt` | `author_shorthand` | `qa_answer` | `article`.
+  Notes files are often *hybrid* (header + pasted press copy + question prompts + shorthand);
+  only `author_shorthand` (and `qa_answer`) count as first-class author/editorial input.
+- `evidence[].speaker` — `author` | `interviewee` | `unknown`. Notes entangle the author's own
+  framing with near-verbatim interviewee phrasing; both stay `author_documented` per §3.5, but the
+  speaker field is required for honest retrieval and interpretation.
+- `alignments[]` — excerpt→passage links are first-class assertions with their own
+  `match` quality (`verbatim` | `near_verbatim` | `paraphrase` | `thematic`), `confidence`, and
+  tier. The tier tiers the *alignment*, not the content: a `verbatim` string match can be
+  `author_documented`-grade evidence, but an alignment asserted by the model is `model_inferred`
+  until string-verified.
+- `narrative_structure` is an object with `template`, `mapping` (passage → role), and `tier` —
+  template assignment is an inference, so it carries its own tier (default `model_inferred`).
 
 `title_link` is a corpus-specific addition: when a title phrase appears in the notes, that is a high-value `author_documented` editorial move worth capturing and retrieving.
 

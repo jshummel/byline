@@ -1,6 +1,13 @@
 # Decision log (newest first)
 <!-- Format: ADR-lite. Agents: check here before proposing an alternative to an existing choice. -->
 
+## 2026-12-05: Thought-chain schema v1.2 (5 additive fields from pair-01 hand experiment)
+- Status: accepted (user-approved; recorded in SPEC.md §4.2 + version header)
+- Context: SPEC §16 pair-01 hand experiment validated §4.2 but found 5 gaps (experiments/pair01-hand-experiment/FINDINGS.md §6).
+- Decision: Additive-only fields — `evidence[].offset`, `evidence[].source_section` (notes hybrid sub-types), `evidence[].speaker`, top-level `alignments[]` (excerpt→passage as tiered assertions), `narrative_structure` as object with own `tier`. SPEC bumped v1.1 → v1.2.
+- Alternatives considered: No change until Phase 2 code exists (rejected — schema is cheaper to fix on paper); separate sidecar schema files (rejected — keeps §4.2 authoritative).
+- Consequences: Extraction prompts (Phase 2) must emit these fields; retrieval may weight `match` quality and `speaker`.
+
 ## 2026-12-05: Tech stack approved (Python 3.12 + uv, llama-server-only LLM access, SQLite/JSONL/numpy)
 - Status: accepted (recorded in SPEC.md §9; this entry is the kit's copy)
 - Context: Local-first authorial-research system over a 58-pair corpus; spec v1.1 stack approval.

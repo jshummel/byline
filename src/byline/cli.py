@@ -789,6 +789,59 @@ def embed_cmd(
             )
 
 
+@app.command()
+def channels(
+    chains: Annotated[
+        Path, typer.Option(help="Thought chains JSONL (from `byline extract-chain --all`).")
+    ] = Path("data/derived/thought_chains.jsonl"),
+    records: Annotated[
+        Path, typer.Option(help="Narrative records JSONL (from `byline narrative --all`).")
+    ] = Path("data/derived/narrative/narrative.jsonl"),
+    out: Annotated[
+        Path, typer.Option(help="Vector output dir (one .npy + .json per channel).")
+    ] = Path("data/indices"),
+    dim: Annotated[int, typer.Option(help="Hash-bucket width per channel.")] = 1024,
+    channel: Annotated[
+        str, typer.Option("--channel", help="Which channel: cognitive|narrative|all.")
+    ] = "all",
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Build matrices in memory; write nothing.")
+    ] = False,
+) -> None:
+    """Phase 4: cognitive + narrative channel vectors (SPEC §9.3 model-free, PLAN step 3)."""
+    from byline.retrieval.channels import (
+        COGNITIVE_CHANNEL,
+        NARRATIVE_CHANNEL,
+        build_cognitive,
+        build_narrative,
+    )
+
+    if channel not in {"cognitive", "narrative", "all"}:
+        raise typer.BadParameter("--channel must be cognitive|narrative|all")
+
+    if dry_run:
+        if channel in {"cognitive", "all"}:
+            c = build_cognitive(chains, out, dim, holdout_path=None)  # type: ignore[arg-type]
+            typer.echo(f"dry-run {c['channel']}: {c['n_rows']} x {c['dim']} (nothing written)")
+        if channel in {"narrative", "all"}:
+            n = build_narrative(records, out, dim, holdout_path=None)  # type: ignore[arg-type]
+            typer.echo(f"dry-run {n['channel']}: {n['n_rows']} x {n['dim']} (nothing written)")
+        return
+
+    results = {}
+    if channel in {"cognitive", "all"}:
+        results[COGNITIVE_CHANNEL] = build_cognitive(chains, out, dim)
+    if channel in {"narrative", "all"}:
+        results[NARRATIVE_CHANNEL] = build_narrative(records, out, dim)
+    if channel == "all" and len(results) == 2:
+        pair_ids_c = results[COGNITIVE_CHANNEL]["pair_ids"]
+        pair_ids_n = results[NARRATIVE_CHANNEL]["pair_ids"]
+        if pair_ids_c != pair_ids_n:
+            raise typer.BadParameter("cognitive/narrative pair sets differ — aborting")
+    for name, info in results.items():
+        typer.echo(f"{name}: {info['n_rows']} rows x {info['dim']} dims -> {info['npy']}")
+
+
 @app.command("narrative-report")
 def narrative_report_cmd(
     records: Annotated[

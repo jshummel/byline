@@ -82,9 +82,20 @@ Steps:
       exceeded the default 512 physical batch). Built in 30s; re-run = cache no-op (0.7s, 0 misses);
       114 rows, norms = 1.000000, row order matches pos_ngrams sidecar; pair-01 art↔int 0.950 >
       unrelated 0.877; 01 art↔51 art 0.893 (step-6 transfer anchor looks viable). 15 tests.
-- [ ] 3. Cognitive + narrative channel vectors from thought_chains.jsonl + narrative.jsonl
+- [x] 3. Cognitive + narrative channel vectors from thought_chains.jsonl + narrative.jsonl
       (deterministic hashed bags, §9.3 model-free idioms). (verify: 49 rows each; pair-01
       neighbors plausible — observation-template chains cluster; unit tests on feature builders.)
+      — 2026-12-06: done; `retrieval/channels.py` + `byline channels` CLI (--channel
+      cognitive|narrative|all, --dry-run; single command instead of the plan's
+      channels-cognitive/narrative pair). Cognitive = op label (+ other_operation_label) +
+      arrow-normalized narrative_structure steps (handles both "->" 36 / "→" 13 drifts);
+      narrative = template name + opening/conclusion/resolution + paragraph-role histogram
+      (role counts = superset of plan, for discrimination at n=49). Outputs
+      `data/indices/{cognitive,narrative}_features.npy` (49×1024, pair-level rows,
+      sidecar `row_kind: "pair"` for the step-4 join) + holdout guard reuses
+      editorial HoldoutPairError. Verified: pair-01 narrative top-3 all observation-template
+      (34/73/02, 0.96/0.95/0.94), cognitive top-3 all theme_extraction; norms=1, no zero rows,
+      both pair sets = the 49 non-holdout pairs. 10 new tests → 241 pass + 4 skips; ruff clean.
 - [ ] 4. `retrieval/store.py` — load 5 channels + row maps, brute-force cosine, holdout
       filtering. (verify: unit tests; every channel returns its own top-1 for an exact-match
       query vector; missing-channel error is clear.)

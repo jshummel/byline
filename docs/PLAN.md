@@ -111,9 +111,19 @@ Steps:
       score 0; ties break by row index. Verified: 31 new tests (synthetic + real-data
       acceptance: all 5 channels exact-match top-1, 98/98/98/49/49 candidates, no holdout leak)
       → 272 pass + 4 skips; ruff check + format clean.
-- [ ] 5. Hybrid scoring + `configs/retrieval_weights.json` + `byline retrieve` CLI.
+- [x] 5. Hybrid scoring + `configs/retrieval_weights.json` + `byline retrieve` CLI.
       (verify: mocked tests — weights actually change ranking; semantic-only query on
       "gold artifacts" returns pair 51-type Kimbell neighbors; weights file validated on load.)
+      Done 2026-12-06: `retrieval/hybrid.py` (weighted-mean `hybrid_rank` over per-channel
+      cosines; pair channels join both sides via pair id; rows missing a channel renormalize
+      over active weights; pair-only queries return pair-level hits with side=None) +
+      validated `load_weights` (unknown channels/negative/NaN/bool/zero-sum rejected) +
+      deterministic text→vector builders (`lexical_query_vector`, `syntactic_query_vector` —
+      same feature texts/streams as the corpus channels; count>=1 for short queries) +
+      `byline retrieve` CLI (cognitive/narrative rejected for text with a pointer to
+      `RetrievalStore.search`). 35 new tests; live acceptance ran: "gold artifacts" semantic-only
+      → #1 pair 01 article (Kimbell gold), pair 51 article #7; narrative query → 51/04/01.
+      Full check: ruff clean, 306 pass + 5 skips (311 with BYLINE_LIVE=1).
 - [ ] 6. Cross-topic demo (step 15) → `byline retrieval-demo` → `outputs/retrieval-demo.md`:
       vocabulary-independent move transfer across topics, each channel's independent top-3 shown
       side by side, hybrid vs single-channel comparison. (verify: demo renders; acceptance anchor

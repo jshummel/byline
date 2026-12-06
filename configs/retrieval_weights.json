@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "provenance": "Prior-based defaults for Phase 4 (semantic-heavy, per SPEC §6.1 channel list). UNTUNED — Phase 5 (RQ5) tunes these per writing type via the ablation ladder; `writing_types` is the reserved override slot.",
+  "profiles": {
+    "default": {
+      "semantic": 0.4,
+      "lexical": 0.2,
+      "syntactic": 0.2,
+      "cognitive": 0.1,
+      "narrative": 0.1
+    }
+  },
+  "writing_types": {}
+}

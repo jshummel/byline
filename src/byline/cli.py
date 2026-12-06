@@ -842,6 +842,124 @@ def channels(
         typer.echo(f"{name}: {info['n_rows']} rows x {info['dim']} dims -> {info['npy']}")
 
 
+@app.command()
+def retrieve(
+    query: Annotated[str, typer.Argument(help="Free-text query.")],
+    channels: Annotated[
+        str,
+        typer.Option(
+            "--channels",
+            help="Comma-separated text-queryable channels: semantic,lexical,syntactic.",
+        ),
+    ] = "semantic,lexical,syntactic",
+    weights_path: Annotated[
+        Path, typer.Option("--weights", help="Retrieval weights config.")
+    ] = Path("configs/retrieval_weights.json"),
+    profile: Annotated[str, typer.Option("--profile", help="Weights profile name.")] = "default",
+    top_k: Annotated[int, typer.Option("--top-k", help="How many results to show.")] = 5,
+    include_holdout: Annotated[
+        bool, typer.Option("--include-holdout", help="Include holdout pairs (audits only).")
+    ] = False,
+    indices: Annotated[Path, typer.Option("--indices", help="Index directory.")] = Path(
+        "data/indices"
+    ),
+    holdout: Annotated[Path, typer.Option("--holdout", help="Holdout config.")] = Path(
+        "configs/holdout.json"
+    ),
+) -> None:
+    """Phase 4: hybrid text retrieval across channels (SPEC §6.1, PLAN step 5)."""
+    import numpy as np
+
+    from byline.retrieval.hybrid import (
+        QueryFeatureError,
+        WeightsConfigError,
+        hybrid_rank,
+        lexical_query_vector,
+        load_weights,
+        syntactic_query_vector,
+    )
+    from byline.retrieval.store import (
+        ALL_CHANNELS,
+        ChannelCorruptError,
+        ChannelMissingError,
+        RetrievalStore,
+    )
+
+    if top_k < 1:
+        raise typer.BadParameter("--top-k must be >= 1")
+    wanted = [c.strip() for c in channels.split(",") if c.strip()]
+    if not wanted:
+        raise typer.BadParameter("--channels is empty")
+    unknown = [c for c in wanted if c not in ALL_CHANNELS]
+    if unknown:
+        raise typer.BadParameter(
+            f"unknown channel(s): {unknown} — valid: {', '.join(ALL_CHANNELS)}"
+        )
+    pair_channels = [c for c in wanted if c in ("cognitive", "narrative")]
+    if pair_channels:
+        raise typer.BadParameter(
+            f"{pair_channels} channels are categorical label bags — text queries are not "
+            "supported; query them with vectors via RetrievalStore.search (code/demos)"
+        )
+
+    try:
+        weights = load_weights(weights_path, profile)
+    except WeightsConfigError as e:
+        raise typer.BadParameter(str(e)) from e
+    try:
+        store = RetrievalStore(indices, holdout_path=holdout, include_holdout=include_holdout)
+    except ChannelMissingError as e:
+        raise typer.BadParameter(str(e)) from e
+    if include_holdout:
+        typer.echo("WARNING: --include-holdout — holdout pairs are in the candidate set", err=True)
+
+    query_vectors: dict[str, np.ndarray] = {}
+    for c in wanted:
+        try:
+            if c == "semantic":
+                from byline.common.config import Settings
+                from byline.common.embed import (
+                    EmbedConfigError,
+                    EmbedServerError,
+                    embed_texts,
+                    get_embed_client,
+                )
+
+                s = Settings()
+                try:
+                    client = get_embed_client(s)
+                    vectors = embed_texts(client, s.embed_model, [query])
+                except EmbedConfigError as e:
+                    raise typer.BadParameter(str(e)) from e
+                except EmbedServerError as e:
+                    typer.echo(f"error: {e}", err=True)
+                    raise typer.Exit(code=1) from e
+                query_vectors[c] = np.asarray(vectors[0], dtype=np.float32)
+            elif c == "lexical":
+                query_vectors[c] = lexical_query_vector(query)
+            else:  # syntactic
+                query_vectors[c] = syntactic_query_vector(query)
+        except QueryFeatureError as e:
+            raise typer.BadParameter(f"channel {c!r}: {e}") from e
+
+    try:
+        hits = hybrid_rank(store, query_vectors, weights, k=top_k)
+    except ChannelCorruptError as e:
+        raise typer.BadParameter(str(e)) from e
+    except ValueError as e:
+        typer.echo(f"error: {e}", err=True)
+        raise typer.Exit(code=1) from e
+
+    active_weights = " ".join(f"{c}={weights.weights[c]:g}" for c in wanted if c in weights.weights)
+    typer.echo(f"channels: {' '.join(wanted)}  weights: {active_weights}  (profile {profile!r})")
+    if not hits:
+        typer.echo("no candidates")
+        return
+    for rank, h in enumerate(hits, 1):
+        per = " ".join(f"{c}={s:.3f}" for c, s in h.per_channel.items())
+        typer.echo(f"{rank:2d}. pair {h.pair_id} {(h.side or '-'):9s} score={h.score:.3f}  {per}")
+
+
 @app.command("narrative-report")
 def narrative_report_cmd(
     records: Annotated[

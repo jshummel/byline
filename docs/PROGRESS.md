@@ -112,3 +112,4 @@
 - State: step 6 ticked. Uncommitted for user review. Also in tree: `.gitignore` addition for models/ + launch/ (user-placed, future phases; uncommitted).
 - Next: Phase 1 step 7 — full check + closeout.
 - Open questions: none new.
+- Addendum (16): user requested commit+push; step-6 work + .gitignore (models/, launch/) committed 08cb86b, pushed to master.

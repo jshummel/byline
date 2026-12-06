@@ -406,3 +406,8 @@
   - `docs/CONVENTIONS.md` — removed "no code exists yet" framing; commit rule amended (agent commits only on explicit instruction); added pair-60, holdout, thinking-off, and copyright rules.
   - `docs/TESTING.md` — verified commands (`.venv/bin/pytest`), 27 test files, `BYLINE_LIVE=1` gate, deterministic-first policy.
   - `AGENTS.md` — kit status, commands, layout, and corpus facts updated to the built system (57 pairs).
+
+## 2026-12-06 (34) — R1 PLAN WRITTEN + APPROVED; BRANCH r1-revision
+- Wrote `docs/PLAN_R1.md` (planning-only task; no code/config/prompt/doc edits, no model calls, no installs). Covers R0–R5: reality check of REVISION.md vs code/SPEC/docs (4 corpus-derived examples in `prompts/base.md` not 2; `no_template` already exists; provenance-boost deferral already recorded; brief's "every element of every chain" vs 116-of-355 calibration inconsistency), per-phase goals/tasks/files/tests/gates, user tasks (~24–30 h recommended scope), model-call estimates (~750–850 calls, 3.5–5 h server time, ±50%), 12 risks incl. historical sealed-set contamination, half-time cut line (drop R3/E4, fold E3 into E2, sealed E5 at 1 sample), 8 open questions with recommendations.
+- User approved the plan (open questions in §7 answered separately). Branch `r1-revision` created off master @ 26d024b at user request; commit+push of REVISION.md + PLAN_R1.md + this entry on explicit user instruction (rule-9 exception).
+- No implementation started: plan approval ≠ start approval beyond branch/commit. R0 blocked on user inputs (remembers-well list; §7 questions).

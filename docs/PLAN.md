@@ -37,7 +37,7 @@ Risks / unknowns:
 Steps:
 - [x] 1. `normalize` command: copy corpus files to `data/raw/` with BOM stripped + LF endings, manifest of
       original→normalized paths (verify: 116 files written; `diff` of a sample pair shows only line-ending deltas)
-- [ ] 2. `parse` command: spaCy-parse all interviews + articles into `data/derived/parse/` (one JSONL per doc:
+- [x] 2. `parse` command: spaCy-parse all interviews + articles into `data/derived/parse/` (one JSONL per doc:
       sentence, tokens, POS, deps) (verify: 116 JSONL files; pair 01 article sentences have POS tags)
 - [ ] 3. `style/lexical.py` + tests on pair 01 (verify: profile JSON has TTR, top verbs/adj, signature n-grams;
       "Metaphor: literal" title detected where present)

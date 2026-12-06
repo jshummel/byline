@@ -58,6 +58,36 @@ def manifest(
 
 
 @app.command()
+def parse(
+    raw: Annotated[Path, typer.Option(help="Normalized-copy dir (input).")] = Path("data/raw"),
+    out: Annotated[Path, typer.Option(help="Parse-output dir (one JSONL per doc).")] = Path(
+        "data/derived/parse"
+    ),
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Parse the first doc only; write nothing.")
+    ] = False,
+) -> None:
+    """Phase 1: spaCy-parse data/raw/ into per-doc sentence JSONL (SPEC §11)."""
+    from byline.parse.spacy_parse import parse_corpus, summarize
+
+    if dry_run:
+        from byline.parse.spacy_parse import load_model, parse_document
+
+        first = next(iter(sorted(raw.glob("*.txt"))), None)
+        if first is None:
+            raise typer.BadParameter(f"no .txt files in {raw}")
+        recs = parse_document(first.read_text(encoding="utf-8"), load_model())
+        typer.echo(
+            f"dry-run {first.name}: {len(recs)} sentences, "
+            f"{sum(len(r['tokens']) for r in recs)} tokens (nothing written)"
+        )
+        return
+    summaries = parse_corpus(raw, out)
+    typer.echo(summarize(summaries))
+    typer.echo(f"wrote {len(summaries)} JSONL files -> {out}")
+
+
+@app.command()
 def normalize(
     corpus: Annotated[
         Path | None, typer.Option(help="Corpus dir (default: settings.corpus_dir).")

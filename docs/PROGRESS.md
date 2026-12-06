@@ -68,3 +68,11 @@
 - State: step 1 ticked in PLAN.md. Uncommitted for user review.
 - Next: Phase 1 step 2 — `parse` command (spaCy en_core_web_sm → `data/derived/parse/`, one JSONL per doc).
 - Open questions: none new; pre-existing uncommitted PROGRESS entry (10) also in tree.
+
+## 2026-12-05 (12)
+- Done: Phase 1 step 2 — `byline parse` command. `src/byline/parse/spacy_parse.py` (en_core_web_sm over `data/raw/`; per-doc JSONL: sentence text + tokens with index/lemma/tag/pos/dep) + `src/byline/parse/__init__.py` + `tests/test_spacy_parse.py` (7 tests, real model, module-scoped fixture) + CLI `parse` (`--dry-run` parses first doc only). Ran on real corpus: 116 JSONL → `data/derived/parse/`.
+- Fixed during work: spaCy emits a whitespace-only pseudo-sentence for blank input — module now skips sentences with no non-space tokens (test caught it first).
+- Verified: 116 JSONL files; 3823 sentences / 144314 tokens total; zero-sentence docs: none; every token has POS+dep (0 missing); pair-01 article spot check shows correct DT/NNP/IN tags + det/nsubj/prep deps; corpus untouched; 40 tests pass; ruff check+format clean.
+- State: step 2 ticked. Uncommitted for user review.
+- Next: Phase 1 step 3 — `style/lexical.py` (Layer 1 profile: TTR, freq/distribution, verbs/adj, signature n-grams, formality markers, "Metaphor: literal" title detection) + tests on pair 01.
+- Open questions: none new.

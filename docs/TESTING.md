@@ -1,13 +1,21 @@
 # Testing
 
-<!-- Filled in by the bootstrap-project skill from repo evidence; refined by evolve-kit. -->
+**State as of 2026-12-06:** pytest + ruff installed via uv dev group. Verified run:
+**399 passed / 6 skipped** (~10 s), `ruff check .` clean across the package.
 
-**Current state: no code, no tests, no test framework installed.** The approved stack
-(SPEC §9.7) designates `pytest` (dev) + `ruff`; neither is installed because there is no
-`pyproject.toml`/venv yet. All commands below are unverified placeholders for after scaffolding.
-
-- Framework and how to run: `uv run pytest` (all), `uv run pytest tests/test_seg.py::test_notes_segmentation` (one) — unverified.
-- Layout and naming: `tests/` mirroring `src/byline/` packages; behavior-level tests (manifest row for pair 01, tier validation, segmentation of a real notes file) — convention, not yet established.
-- Fixtures/factories: use real corpus files (read-only) as fixtures where practical, e.g. pair 01 notes ("a prayer in gold" title-link case, SPEC §16); synthetic JSONL for schema tests.
-- Required services: tests that hit an LLM must not run in CI-by-default; guard behind an opt-in marker (llama-server must be running separately).
-- Deterministic-first: lexical/syntactic profile and alignment tests need no model; keep them model-free per SPEC §9.3.
+- Framework: pytest (dev dep) + ruff (lint/format). Config lives in `pyproject.toml`
+  (`testpaths = ["tests"]`).
+- Commands (all verified):
+  - All: `.venv/bin/pytest` (or `uv run pytest` when the lockfile resolves offline)
+  - One: `.venv/bin/pytest tests/test_retrieval_store.py::test_name`
+  - Lint/format: `.venv/bin/ruff check .` / `.venv/bin/ruff format .`
+- Layout: `tests/test_<module>.py` mirroring `src/byline/` modules (e.g.
+  `test_retrieval_hybrid.py` ↔ `retrieval/hybrid.py`); 27 test files at Phase 6 close.
+- Fixtures: real corpus files (read-only) used via normalized `data/` artifacts where
+  practical; synthetic JSONL for schema tests.
+- Live-LLM tests: gated behind `BYLINE_LIVE=1` — the 6 skipped tests in a normal run.
+  Without the env var, LLM/embedding interactions are mocked (httpx mock transport in
+  `common/llm.py`).
+- Deterministic-first: lexical/syntactic hashing, alignment, schema, and retrieval-scoring
+  tests need no model (SPEC §9.3); only live tests touch servers.
+- Full check before "done": `ruff check .` + `pytest` must both pass — report real output, never a guess (AGENTS.md rule 5).

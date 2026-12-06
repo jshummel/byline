@@ -1,45 +1,71 @@
 # Architecture
 
-<!-- Filled in by the bootstrap-project skill from repo evidence; refined by evolve-kit. -->
-<!-- Agents read this to avoid exploring blindly. Keep it a map, not a manual. -->
+<!-- Map of the built system. Update when structure changes, not per-commit. -->
 
-## Purpose and scope
-Local-first system that learns one author's editorial reasoning from interview→article
-pairs and reproduces it via structured multi-channel retrieval. Research hypotheses RQ1–RQ6
-and the phase plan live in `SPEC.md` (§2, §11) — this file is only the map.
+**State as of 2026-12-06:** Phases 0–6 of SPEC.md complete. ~50 source modules under
+`src/byline/`, 20 CLI commands, 27 test files (399 tests), full derived-data pipeline
+built and run. The narrative retrospective lives in `docs/RESEARCH_BRIEF.md`.
 
-**Current state: spec-only.** No code, no `pyproject.toml`, no `src/`, no git repo exists yet.
+## Data flow (pipeline order)
 
-## Planned components (SPEC §8, §10 — none built yet)
-| Piece | Role |
-|---|---|
-| Corpus Ingestion → `data/raw/` | normalize encoding, strip headers; corpus stays read-only |
-| Segmenter | format-adaptive: notes / Q&A / answers-only → span-ID'd excerpts & passages |
-| NLP (spaCy) | POS, dependency, sentence segmentation (deterministic vectors) |
-| Style Analyzer | Layers 1–2: lexical + syntactic profiles |
-| Passage Aligner | excerpt ↔ passage matching (feeds editorial analysis + fidelity metric) |
-| Editorial Analyzer / Thought-Chain Extractor | Layer 3; schema §4.2; provenance tier on every element |
-| Narrative Analyzer | Layer 4; template mapping incl. `no_template` bucket |
-| Knowledge Store | SQLite + JSONL + numpy `.npy` vectors (no FAISS/Qdrant/graph DB) |
-| Retrieval Orchestrator | 5 independent channels + weighted hybrid scoring + rerank |
-| Generate / Eval | context assembly → `llama-server` chat; ablation ladder A–D; human eval primary |
+```
+corpus/arts-and-culture-feature-pairs/  (READ-ONLY, 57 pairs / 114 files)
+  │  byline normalize            → data/raw/ (cleaned text) + data/derived/normalize_manifest.jsonl
+  │  byline manifest             → data/derived/manifest.jsonl (57 rows; held_out flags for 8 pairs)
+  │  byline parse                → data/derived/parse/*.jsonl (spaCy sentences/tokens)
+  │  byline align                → data/derived/alignments.jsonl (interview↔article spans)
+  │  byline segment              → data/derived/segments.jsonl (3,459 spans)
+  │  byline extract-chain        → data/derived/thought_chains.jsonl (49 chains, 8-op taxonomy,
+  │                                tiered elements: author_documented vs model_inferred)
+  │  byline narrative            → data/derived/narrative/narrative.jsonl (49 chains, 4 templates;
+  │                                failures → data/derived/narrative_failures.jsonl, empty in final run)
+  │  byline style-profile        → data/derived/style/ (228 profiles)
+  │  byline build-vectors        → data/indices/*.npy/.json (semantic 768-d EmbeddingGemma-2;
+  │                                lexical & syntactic 1024-d blake2b signed hashing; cognitive/narrative channels)
+  │  byline retrieve             → hybrid 5-channel retrieval (store excludes holdout pairs)
+  │  byline generate             → A/B/C/D conditions (baseline / +cognitive / +narrative / full)
+  │  byline eval-metrics, eval-packets → outputs/eval/ (git-ignored)
+```
 
-## Data flow
-`corpus/` (raw, read-only) → `data/raw/` (normalized, read-only) → `data/derived/`
-(segments, profiles, chains — all mutation happens here) → `data/indices/` (.npy) →
-retrieval → `outputs/` (generated articles + provenance-attributed explanations).
-Invariant: every derived object references original source spans; provenance tiers
-(`author_documented` > `model_inferred` > `hypothesis`) never merge or upgrade (SPEC §3.5, App. B).
+## Source layout (`src/byline/`)
 
-## Integrations
-- **LLM:** only via OpenAI-compatible HTTP to local `llama-server` instances
-  (chat :8080, embeddings :8081); config via `.env` (`LLAMA_*`, `EMBED_*`).
-  Binary present at `~/Applications/projects/llama.cpp/build/bin/llama-server` (verified 2026-12-05).
-- **Prompts:** versioned files in `prompts/` — never inline prompt strings in code paths that change results.
-- **Packaging:** uv-managed venv; `byline` CLI via `uv run`. System Python is 3.14 —
-  the spec pins Python 3.12; let uv manage the interpreter (`uv python pin 3.12`).
+- `cli.py` — Typer app; all commands (`byline <cmd>`): config, llm-ping, embed-ping,
+  extract-chain, calibration-sheet, align, manifest, style-profile, build-vectors, parse,
+  normalize, segment, narrative, embed, channels, retrieve, retrieval-demo,
+  narrative-report, generate, eval-metrics, eval-packets.
+- `common/` — config (pydantic-settings, `.env`), LLM client, embedding client.
+- `ingest/` — normalize + manifest (corpus intake, provenance).
+- `parse/`, `align/` — spaCy parsing; string alignment of interview→article spans.
+- `segment/` — span segmentation + segment store.
+- `editorial/` — thought-chain schema, extraction, calibration (SPEC §4.2 format).
+- `narrative/` — narrative analysis (4 templates), metrics, report.
+- `style/` — lexical / syntactic / semantic style profiles.
+- `store/`, `retrieval/` — vector store (numpy `.npy` + `.json`), 5 channels, hybrid
+  scoring with per-channel weights (`configs/retrieval_weights.json`).
+- `generate/` — context assembly + prompts (`prompts/base.md`, `condition_{b,c,d}.md`) + runner.
+- `eval/` — automatic fidelity metrics + human-eval packet assembly.
 
-## Key corpus facts (verified)
-- 116 `.txt` files = 58 pairs, prefixes 01–85 with gaps; every prefix appears exactly twice.
-- Sections: 55 `a+c`, 3 `actx` (authorship of `actx` files unconfirmed).
-- Interview files are heterogeneous: author field notes vs Q&A transcripts vs answers-only — segmentation must adapt (SPEC §1.1).
+## Services (never in-venv inference — SPEC §9.2)
+
+- **Chat:** OpenAI-compatible `llama-server`. Code default `127.0.0.1:8080`
+  (`launch/chat.sh`, gemma-4-E4B); during development the shared harness server at
+  `127.0.0.1:1234` (Qwen4-35B-A3B) was used via `.env` `LLAMA_BASE_URL` (DECISIONS 2026-12-06).
+  Thinking-off requires BOTH `enable_thinking:false` and `reasoning_effort:off` per request.
+- **Embeddings:** second `llama-server` at `127.0.0.1:8081` (`launch/embedding.sh`,
+  EmbeddingGemma-2, 768-d, symmetric, no task prefixes); `--ctx-size/--batch-size 4096`
+  needed for long paragraphs.
+
+## Config & holdout
+
+- `configs/`: `editorial_taxonomy.json` (8 ops), `narrative_templates.json` (4 templates),
+  `retrieval_weights.json` (semantic .4 / lexical .2 / syntactic .2 / cognitive .1 / narrative .1),
+  `holdout.json` (pairs 06 28 33 53 59 63 75 81, seed 20261206 — excluded from chain
+  extraction, store, and generation).
+- `.env` (git-ignored): `LLAMA_BASE_URL`, `LLAMA_MODEL`, `EMBED_BASE_URL`, `EMBED_MODEL`, `EMBED_DIM`.
+
+## Data directories (all git-ignored except code)
+
+- `data/raw/`, `data/derived/` — pipeline artifacts; **regenerate, never hand-edit**.
+- `data/indices/` — vector arrays + id maps.
+- `outputs/` — eval packets, metrics, reports.
+- `corpus/` — the raw interview/article pairs; **read-only, never mutate**.

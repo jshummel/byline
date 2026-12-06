@@ -398,3 +398,11 @@
 - Corrections caught in review: "Jeff Hurst" fabrication is pair 75 (not 63 — Hurst is a legitimate name in pair 28's notes); narrative templates cover all 49 chains (24/18/5/2, no no_template); narrative_failures.jsonl is empty post-regeneration (§4 says so).
 - No code changes; corpus untouched; nothing committed (rule 9). Uncommitted delta now includes docs/RESEARCH_BRIEF.md.
 - Next: user reviews/commits the docs delta.
+
+## 2026-12-06 (33) — DOCS REFRESHED TO BUILT SYSTEM + spikes/ DELETED
+- Deleted untracked `spikes/` (three concluded throwaway pilots) on user order — logged here retroactively.
+- Refreshed stale bootstrap-era docs against live code (verified: pytest 399 passed/6 skipped, ruff clean):
+  - `docs/ARCHITECTURE.md` — full pipeline map, module layout, 20 CLI commands, both llama-servers (:8080 default chat / :1234 shared harness via .env, :8081 embeddings), configs & holdout.
+  - `docs/CONVENTIONS.md` — removed "no code exists yet" framing; commit rule amended (agent commits only on explicit instruction); added pair-60, holdout, thinking-off, and copyright rules.
+  - `docs/TESTING.md` — verified commands (`.venv/bin/pytest`), 27 test files, `BYLINE_LIVE=1` gate, deterministic-first policy.
+  - `AGENTS.md` — kit status, commands, layout, and corpus facts updated to the built system (57 pairs).

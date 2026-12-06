@@ -329,3 +329,34 @@
 - State: PLAN step 4 ticked. Nothing committed (user rule).
 - Next: step 5 — LIVE pilot: pair 06 × A–D on 1234 (`byline generate --pair 06`), then **user reviews pilot outputs before the full batch** (go/no-go on prompt quality — PLAN step 5 verify item).
 - Open questions: none new. Carried: "By" paragraph-role quirk; untracked `spikes/`.
+
+## 2026-12-06 (26) — PHASE 5 STEP 5: live pilot pair 06 × A–D
+- Ran `byline generate --pair 06` against the shared harness server 1234 (Qwen4-35B-A3B IQ4_XS, thinking off, temp 0.7, max_tokens 4096). 4/4 units succeeded, no failures file: A 1,733 / B 1,369 / C 1,759 / D 1,785 completion tokens; latency 17.1/14.1/18.0/18.9s; prompt tokens A 4,917 (est. 5,180 — estimate conservative as designed).
+- Outputs: `outputs/generation/06/<cond>/article.md` + `manifest.json` (git-ignored). Word counts A 1,373 / B 1,072 / C 1,412 / D 1,406 — plausible article lengths.
+- Quality spot-check (informal, pre-review): D's article reads like a real feature (title + deck + lede, anecdote-driven); 5/5 checked quotes found verbatim in the pair-06 interview notes ("seat of my pants", "diff direction", "felt like an appropriate way to celebrate", "crammed in there"); the one non-match ("flying by the seat of her pants") is paraphrase in narration, not a quoted span. Manifest shows target_interview truncated (n_dropped=1) — expected at the token cap.
+- Full check not needed (no code changes). Corpus untouched; nothing committed (user rule).
+- Next: **USER REVIEWS PILOT** — go/no-go on prompt quality before step 8's full 8×4 batch. If go: step 6 (auto metrics) + step 7 (eval packets) run on the pilot first per plan.
+- Open questions: none new. Carried: "By" paragraph-role quirk; untracked `spikes/`.
+
+## 2026-12-06 (27) — STEP 5 pilot review round 1: prompt revision + regenerate
+- User reviewed pair-06 pilot: no hallucinated facts/quotes (8 checked details all in sources); voice recognizably Lindsey's but more florid; ~25-30% too long; no playful title; one sourcing conflict surfaced (Dufilho 24y press header vs 25y answers — Lindsey used 25).
+- Revised `prompts/base.md`: plain reportorial style (no metaphors/lyrical framing, rare em dashes), 650–950 word target (corpus median 804, p25–p75 750–873), plain closer rule (quote or forward-looking line), playful-title rule, and an explicit figure-conflict precedence rule (answers beat press boilerplate; first soft wording failed on C/D — strengthened with the 24/25 example).
+- Regenerated pair 06 twice (--force): round 1 (style rules) → 699/950/817/903 words but C/D still said 24 years; round 2 (conflict rule) → **795/869/774/868 words, all 25 years**, D reads plain and quote-driven with forward-looking close.
+- prompt tests still green (15 passed); no code changes; corpus untouched; nothing committed. Manifests refreshed (new prompt_sha256 per unit).
+- Next: **user re-reviews regenerated pilot** (go/no-go). On go → step 6 auto metrics on pilot, then step 7 packets.
+
+## 2026-12-06 (28) — STEP 5 pilot review round 2: factual rules + regenerate
+- User re-reviewed round-2 pilot: no invented quotes, but (1) computed "18 years in Deep Ellum" (nothing in sources; misplaces Undermain years), (2) son detail moved from Undermain period to Deep Ellum, (3) reporter shorthand "Reason it's successful:…" quoted as spoken words, (4) "grounding her work" interpretation, (5) "Trammel Crow" (source misspelling in notes line 31, copied). Voice: closer, but hook was factual summary and characterizing beats missing. User also retracted their earlier "25–30% longer" eyeball estimate.
+- Verified each finding against notes: 18y/grounding = model errors; son = ambiguous-shorthand misattribution; Trammel = source misspelling; shorthand quote = model error.
+- `prompts/base.md` round 3: quote rule now excludes reporter shorthand (paraphrase only); bans computed numbers/durations; bans period-merging with the A-until-B / B-until-2002 example; bans unstated interpretive claims; silent name-spelling fixes with Trammell Crow example; hook rule (characterizing moment, not factual summary); characterizing beats only when notes describe them.
+- Regenerated twice: round 3 fixed shorthand/interpretation/18y but Trammel + a new "stayed in Deep Ellum until 2002" period merge slipped through; round 4 (explicit examples) → **all 4 conditions: Trammell Crow ✓, no 18y ✓, D timeline correct (Deep Ellum→Undermain→2002→Design District), son in Undermain period, shorthand paraphrased, character-moment lede, hook quote**. Words: A 832 / B 764 / C 821 / D 817 (corpus band 750–873).
+- All new details in round-4 D verified against notes ("rotating ball" L59, "types on glass" L89, "one of 7 teachers" L99).
+- prompt tests green (15 passed); corpus untouched; nothing committed. Manifests refreshed.
+- Next: **user re-review of round-4 pilot**. On go → step 6 auto metrics on pilot, then step 7 packets.
+
+## 2026-12-06 (29) — STEP 5 CLOSED: user go on round-4 pilot
+- User (via Claude Haiku assessment of round-4 D): closest draft; hook/title/structure/length all acceptable. Known residue, accepted without regeneration: "eighth-grade teacher" invented (notes: DISD teacher only); "stood" scene embellishment; Forte!/Conduit at 40 exhibition name omitted (notes L5 has it); two telegraphic note lines (L69/71) quoted as speech; "diff→different" quote splice; Irwin Reddle (notes) vs Erwin Redl (published) source conflict unflagged; characterizing beats still thin, "she says" frequent.
+- Verified in notes: no "grade" anywhere (fabrication confirmed); Forte! at L5; shorthand at L69/71; "Irwin reddle" at L53.
+- Dufilho 25y stays (interview answer beats press header — rule working as designed); 24-vs-25 is a resolved-by-precedence conflict, not open.
+- STEP 5 = GO. Next per PLAN: step 6 `eval/auto_metrics.py` (source fidelity + quote accuracy via string_align, structural similarity, lexical consistency, efficiency/provenance), run on the pilot; then step 7 eval packets.
+- Commit/push: user's call per standing rule 9 (never committed by agent). Docs (PLAN/PROGRESS/LESSONS) + `prompts/base.md` + regenerated `outputs/` (git-ignored) are the working-tree delta.

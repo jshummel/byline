@@ -92,9 +92,12 @@ Steps:
       prompt_sha256, per-section token estimates + retrieved ids, server token
       usage, latency. 12 mocked tests; dry-run verified on pair 06 (A 5,180 /
       D 9,695 est. tokens — matches step-3 smoke); non-holdout pair refused.
-- [ ] 5. Live pilot: generate pair 06 × conditions A–D on 1234.
+- [x] 5. Live pilot: generate pair 06 × conditions A–D on 1234.
       (verify: outputs exist, plausible length; **user reviews pilot** before
-      the full batch — go/no-go on prompt quality.)
+      the full batch — go/no-go on prompt quality.) — DONE 2026-12-06:
+      4/4 units generated on shared 1234 (Qwen4-35B-A3B IQ4_XS), 1373/1072/
+      1412/1406 words (A/B/C/D), zero failures, quote spot-check verbatim
+      against pair-06 interview. **User review pending (go/no-go).**
 - [ ] 6. `eval/auto_metrics.py` — source fidelity + quote accuracy (string_align),
       structural similarity (POS overlap, sentence-length distance), lexical
       consistency (TTR, signature n-grams, profile cosine), efficiency +

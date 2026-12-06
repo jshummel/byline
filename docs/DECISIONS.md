@@ -70,3 +70,13 @@
 - Context: SPEC §12 wants conditions A–D over held-out interviews. The cognitive/narrative pair channels are categorical label bags — hybrid.py notes they have no text-query shape, and holdout pairs have no pair-channel rows (extracting them is forbidden).
 - Decision: (1) D's "hybrid retrieval" scores the three side channels (semantic/lexical/syntactic) under `configs/retrieval_weights.json` and attaches the thought chains / narrative records of the pairs those channels rank. (2) The semantic query vector is read from the target's own stored interview row, so context assembly is offline and deterministic (no embedding server). (3) Token estimates use chars/4 (conservative vs measured ~4.6); caps drop whole items, never mid-paragraph.
 - Consequences: "retrieved thought chains/narratives" in §12 means retrieval-neighbor artifacts, not query-vector-similar ones — eval must judge them as such. If pair channels later get queryable structure (e.g. label-bag queries), D can be upgraded without touching A–C.
+
+## 2026-12-06: Phase 5 human eval results + Phase 6 gate — NO FINE-TUNE
+- Status: accepted (user decision 2026-12-06, after reviewing the human-eval tally)
+- Context: User completed the §12 human-eval pass (all 8 pairs × 4 conditions × 5 criteria + rankings). Tally: criterion means A 0.513 / B 0.588 / C 0.700 / D 0.613; 1st-place wins B 3 / D 3 / C 2 / A 0. Full summary in `outputs/eval/HUMAN_EVAL_SUMMARY.md`.
+- Evidence relevant to the SPEC Phase 6 rule ("fine-tune only if B–D reveal a systematic, retrieval-unfixable gap"):
+  - No retrieval layer reliably improves over its predecessor on editorial quality.
+  - The dominant systematic failure (garble-repair: inventing plausible content for damaged source lines) was constant across context depth — retrieval did not fix it and more retrieval did not worsen it.
+  - User's own verdict: "partly" retrieval-fixable (missing entity names, speaker attribution); garble-repair "baked in"; any fine-tune should target hedging/flagging uncertainty on garbled text.
+- Decision: **skip fine-tuning** — the SPEC Phase 6 trigger (B–D reveal a systematic, retrieval-unfixable gap in the modeled editorial behavior) is not met: no layer showed a systematic editorial deficit, and the dominant failure (garble-repair) is constant across context depth. If a future publish path needs it, garble-detection + hedging is the targeted fix, not general fine-tuning.
+- Consequences: Phase 6 closes as "no fine-tune"; the project's remaining open threads are optional (hedge-prompt experiment, garble-detection ingestion gate, external write-up). RQ4: no graph-retrieval evidence emerged — flat store stands. RQ5: no per-writing-type evidence — `writing_types` stays reserved.

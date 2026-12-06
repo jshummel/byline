@@ -375,3 +375,18 @@
 - Ladder findings (auto metrics, secondary to human eval): unsupported quotes A 12 / B 4 / C 0 / D 1; worst cell pair 28/A (11/11 unsupported, fidelity trace 0.045) — flagged in table for human review; also 59/B (4), 33/D + 59/A (1 each). Mean fidelity trace by condition: A 0.788 / B 0.893 / C 0.921 / D 0.896 — retrieval layers beyond A help traceability. prov integrity OK on all 32 units.
 - Step 9 closeout: `ruff check` ✓, `ruff format --check` ✓ (111 files), pytest **399 passed / 6 skipped**. Corpus untouched. Nothing committed (rule 9).
 - Phase 5 acceptance state: comparable A–D outputs for all 8 held-out interviews with provenance manifests; metrics table; human-eval packets awaiting **user's §12 pass** (packets 06.md … 81.md; start with the flagged cells).
+
+## 2026-12-06 (30) — PHASE 5 HUMAN EVAL COMPLETE (RQ gate closed)
+- Done: User completed the §12 human pass in `outputs/eval/HUMAN_EVAL_WORKSHEET.md` — all 8 pairs × 4 conditions × 5 criteria answered (160 cells) + per-pair rankings, "earned its budget" verdicts, fabrication logs, and the 5 overall questions. Machine tally (re-parsed worksheet): mean criterion score A 0.513 / B 0.588 / C 0.700 / D 0.613; 1st-place wins B 3 / D 3 / C 2 / A 0; rank points D 24 > C 21 > B 20 > A 15. C leads the rubric (best theses, 16 A-codes) but D wins overall Lindsey-like ranking more often.
+- Key findings: (1) no layer reliably improves over its predecessor; (2) fabrication tracks garbled interview lines, not context richness — garble-repair ("Misty Copeland", "Jeff Hurst", invented venues) appeared in every garbled pair at every context depth; (3) no condition ever hedged/flagged missing info; (4) metric inversion confirmed — 75/D had the highest fidelity trace (0.966) with the worst fabrication, auto metrics can rank verbatim-quoting over accuracy; (5) 28/A human-confirmed wholly fabricated (matches its 11/11 UNSUP auto flag); (6) best article 06/B, worst 28/A.
+- Artifacts: `outputs/eval/HUMAN_EVAL_SUMMARY.md` (tally + layer verdicts + RQ inputs; git-ignored with outputs/). Worksheet left as-is (user-authored).
+- **Phase 5 acceptance met in full** (human eval was the last gate). Corpus untouched; no code changes; nothing committed (rule 9).
+- Next: Phase 6 decision gate (SPEC §11, RQ6) — user verdict on the eval is "partly retrieval-fixable; garble-repair baked in; fine-tuning would target hedging/flagging." User decision pending. Also parked: RQ4 (flat store stands, no graph evidence), RQ5 (writing_types stays reserved), final report write-up.
+- Open questions: RQ6 fine-tune gate decision (user); whether to produce a final Phase-5 report artifact; untracked `spikes/`.
+
+## 2026-12-06 (31) — PHASE 6 GATE CLOSED + FINAL REPORT
+- Done: User decided RQ6 = **no fine-tune** (SPEC trigger not met: no systematic editorial gap; garble-repair is context-invariant). DECISIONS.md entry updated to accepted. RQ4 (flat store stands) and RQ5 (writing_types stays reserved) recorded in the same entry.
+- Final report written → `outputs/phase5-final-report.md` (git-ignored with outputs/): design, holdout-leakage guarantees, prompt-hardening history, auto + human results, ablation attribution, headline finding (fabrication tracks garbled source text, not context richness; auto fidelity ranks verbatim-quoting not accuracy), RQ answers, limitations, optional next steps (hedge-prompt experiment, garble-detection gate, external write-up).
+- No code changes; corpus untouched; nothing committed (rule 9). Working-tree delta: docs (PROGRESS/LESSONS/DECISIONS) only.
+- Next: user reviews/commits. Optional threads parked in the report §7 — user picks.
+- Open questions: untracked `spikes/` (gitignore vs delete — still parked).

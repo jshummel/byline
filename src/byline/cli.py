@@ -679,5 +679,74 @@ def narrative_cmd(
     typer.echo(f"upserted -> {out} ({n} records)")
 
 
+@app.command("narrative-report")
+def narrative_report_cmd(
+    records: Annotated[
+        Path, typer.Option(help="Narrative records JSONL (from `byline narrative --all`).")
+    ] = Path("data/derived/narrative/narrative.jsonl"),
+    manifest: Annotated[Path, typer.Option(help="manifest.jsonl.")] = Path(
+        "data/derived/manifest.jsonl"
+    ),
+    holdout: Annotated[Path, typer.Option(help="Holdout config (exclusion audit).")] = Path(
+        "configs/holdout.json"
+    ),
+    templates: Annotated[Path, typer.Option(help="Template config (pilot provenance).")] = Path(
+        "configs/narrative_templates.json"
+    ),
+    out: Annotated[Path, typer.Option(help="Markdown report output.")] = Path(
+        "outputs/narrative-template-report.md"
+    ),
+    threshold: Annotated[
+        float, typer.Option(help="Dominant-template warning threshold (risk 11.3).")
+    ] = 0.6,
+) -> None:
+    """Phase 3: template-distribution report (SPEC §11 step 13; RQ4 + risk 11.3)."""
+    import json as _json
+
+    from byline.editorial.extract import load_holdout_pairs, load_manifest_pair_ids
+    from byline.narrative.report import audit_records, load_records, render_report
+
+    if not records.exists():
+        raise typer.BadParameter(f"no such file: {records} — run `byline narrative --all` first")
+    if not 0.0 < threshold <= 1.0:
+        raise typer.BadParameter("--threshold must be in (0, 1]")
+
+    recs = load_records(records)
+    holdout_ids = load_holdout_pairs(holdout)
+    manifest_ids = load_manifest_pair_ids(manifest)
+    config = _json.loads(templates.read_text(encoding="utf-8"))
+    expected, extra = audit_records(
+        recs, manifest_pair_ids=manifest_ids, holdout_pair_ids=holdout_ids
+    )
+    text = render_report(
+        recs,
+        config=config,
+        manifest_pair_ids=manifest_ids,
+        holdout_pair_ids=holdout_ids,
+        threshold=threshold,
+    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+
+    from collections import Counter
+
+    tpls = Counter(r.template.name for r in recs.values())
+    dominant_name, dominant_count = tpls.most_common(1)[0]
+    pct = dominant_count / len(recs)
+    typer.echo(
+        f"records={len(recs)}/{len(expected)} non-holdout pairs covered; "
+        f"holdout excluded: {', '.join(sorted(holdout_ids))}"
+    )
+    if extra:
+        typer.echo(f"NOTE: {len(extra)} record(s) not in manifest: {extra}")
+    typer.echo(f"templates: {dict(tpls.most_common())}")
+    verdict = "TRIGGERED" if pct >= threshold else "not triggered"
+    typer.echo(
+        f"risk 11.3: {verdict} — dominant `{dominant_name}` at {pct:.1%} "
+        f"(threshold {threshold:.0%})"
+    )
+    typer.echo(f"wrote {out}")
+
+
 if __name__ == "__main__":
     app()

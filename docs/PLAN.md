@@ -92,9 +92,17 @@ Steps:
       46 / question 3. Conclusions: statement_close 37 / quoted_close 12. Spot-checks 43/45/41 match
       manual reading (43 question-driven profile; 45 "not the end of live performances" → resolved;
       41 anecdote arc). Corpus untouched.
-- [ ] 6. `byline narrative-report` → `outputs/narrative-template-report.md`: template distribution,
+- [x] 6. `byline narrative-report` → `outputs/narrative-template-report.md`: template distribution,
       opening/conclusion strategy breakdown, pacing medians, dominant-template warning, RQ4 notes
       (verify: report renders; every record accounted for; holdout absence stated in report).
+      — 2026-12-06: done; `narrative/report.py` (load_records strict audit + audit_records
+      hard rules: holdout contamination / missing coverage raise, never render partial) +
+      `narrative-report` CLI + 12 tests. Report: 49/49 covered, holdout absence stated with ids,
+      distribution obs 24 / anecdote 18 / question 5 / problem 2 → **risk 11.3 not triggered**
+      (49.0% < 60%); pilot drift listed for pairs 42 AND 46 (PROGRESS had only noted 46); unused
+      templates incl. initial_belief/no_template/other_proposed; pacing medians (12 ¶s, 27.5 tok/sent,
+      0.23 quote ratio); RQ4 notes + model_inferred provenance caveat; per-pair appendix (49 rows).
+      1 percent-formatting bug caught by manual render + regression-tested.
 - [ ] 7. Full check + closeout: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`;
       update PLAN/PROGRESS (verify: clean; corpus untouched).
 

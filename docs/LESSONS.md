@@ -14,3 +14,5 @@
 - A span added to output AND kept in the paragraph accumulator silently duplicates its span_id — SQLite UNIQUE only catches it if you run the store; assert uniqueness in tests.
 - (2026-12-05) All packages/models must live in `.venv`, never global-installed (user rule). spaCy models: `uv run python -m spacy download` installs into .venv, but `uv sync` prunes it unless pinned in pyproject — en_core_web_sm now pinned as a direct URL dep (needs `tool.hatch.metadata.allow-direct-references = true` for hatchling).
 - (2026-12-05) 3 article files (30/84/85) have no title line — the lede is the first line, so segment "title" spans can be lede paragraphs. Guard long-candidate titles (>200 chars) in `_title_pattern`; don't trust `source_section == "title"` blindly.
+- (2026-12-05) Nearest-neighbor checks must exclude the same pair's other side (article↔its own interview) or the top hit is trivially leakage; `cosine_nn` now takes `pair_ids` for this.
+- (2026-12-05) Pair 30's article has no repeated n-grams → zero signature vector. Zero rows are valid (cosine 0); don't assert all-norms>0.

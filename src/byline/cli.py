@@ -122,6 +122,38 @@ def style_profile(
     typer.echo(f"style-profile ({layer}): {written} profiles{' (dry-run)' if dry_run else ''}")
 
 
+@app.command("build-vectors")
+def build_vectors(
+    style: Annotated[
+        Path, typer.Option(help="Style profile dir (from `byline style-profile`).")
+    ] = Path("data/derived/style"),
+    out: Annotated[
+        Path, typer.Option(help="Vector output dir (one .npy + .json per channel).")
+    ] = Path("data/indices"),
+    dim: Annotated[int, typer.Option(help="Hash-bucket width per channel.")] = 1024,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Compute matrices; write nothing.")
+    ] = False,
+) -> None:
+    """Phase 1: deterministic structural vectors (SPEC §9.3, docs/PLAN.md step 6)."""
+    from byline.style.vectors import build_all, load_profiles
+
+    if dry_run:
+        from byline.style.vectors import CHANNELS, build_matrix
+
+        profiles = load_profiles(style)
+        if not profiles:
+            raise typer.BadParameter(f"no profiles in {style}")
+        for channel, (layer, feature_fn) in CHANNELS.items():
+            m = build_matrix(profiles, layer, feature_fn, dim)
+            typer.echo(f"dry-run {channel}: {m.shape} (nothing written)")
+        return
+    result = build_all(style, out, dim)
+    for channel, info in result.items():
+        typer.echo(f"{channel}: {info['n_rows']} rows x {info['dim']} dims -> {info['npy']}")
+    typer.echo(f"built {len(result)} vector stores -> {out}")
+
+
 @app.command()
 def parse(
     raw: Annotated[Path, typer.Option(help="Normalized-copy dir (input).")] = Path("data/raw"),

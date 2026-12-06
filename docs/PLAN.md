@@ -48,9 +48,15 @@ Steps:
       pairs 01/42/85 hand-checked. Bug found+fixed: pairs 30/84/85 have no title line (lede is first line),
       segmenter labeled it a title span; `_title_pattern` now guards >200-char candidates as `no_title` +
       `suspected_lede: true` (real headlines run ≤117 chars in this corpus).
-- [ ] 6. `build-vectors`: hashed POS-ngram bags + signature-gram bags → numpy matrices + id maps in
-      `data/indices/` (verify: nearest-neighbor of each article by quote-integration channel returns a plausible
-      same-genre article; self-similarity = 1)
+- [x] 6. `build-vectors`: hashed POS-ngram bags + signature-gram bags → numpy matrices + id maps in
+      `data/indices/` (verify: nearest-neighbor of each article returns a plausible same-genre article;
+      self-similarity = 1) — 2026-12-05: `pos_ngrams.npy` + `signature_ngrams.npy` (116×1024 float32,
+      L2-normalized, blake2b signed hashing) + JSON row maps. All 58 articles self-similarity = 1; NN
+      spot-checks plausible (01 Kimbell ↔ 51 Kimbell/63 Amon Carter; 42 Teatro Dallas ↔ 60 Latinx theater
+      0.732 / 28 Teatro Dallas 0.559). `cosine_nn` excludes same-pair rows (leakage guard). Pair-30 article
+      has zero signature n-grams → legitimately all-zero row. Plan's "quote-integration channel" wording
+      folded into the two SPEC-mandated stores (§9.3); a quote-integration vector channel can be added in
+      Phase 4 if RQ1 needs it.
 - [ ] 7. Full check + closeout: `uv run ruff check . && uv run pytest -q`, update PLAN/PROGRESS (verify: clean)
 
 Done when: all steps ticked; `uv run ruff check .` and `uv run pytest -q` pass; `data/derived/style/` has 58

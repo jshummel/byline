@@ -39,6 +39,11 @@ experiments/*/
 notebooks/*
 !notebooks/.gitkeep
 
+# Local model weights & llama-server launch scripts — future phases, not committed
+# (model choice undecided: gemma4-e2b/e4b vs others; embeddinggemma planned for Phase 4)
+models/
+launch/
+
 # OS / editor
 .DS_Store
 Thumbs.db

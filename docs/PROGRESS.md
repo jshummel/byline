@@ -103,3 +103,12 @@
 - Next: Phase 1 step 6 — `build-vectors` (hashed POS-ngram + signature-gram bags → numpy matrices + id maps in `data/indices/`).
 - Open questions: should segments.jsonl also mark these 3 lede-as-title spans (schema change → regenerate segments + db)? Ask user before doing it.
 - Addendum (15): user requested commit+push; committed 2ee29be and pushed to master at their explicit direction (step-5 work + lede guard).
+
+## 2026-12-05 (16)
+- Done: Phase 1 step 6 — `build-vectors`. `src/byline/style/vectors.py` (blake2b signed-hashing bags over POS bigrams+trigrams and signature content n-grams; L2-normalized float32; deterministic) + CLI `build-vectors` (`--dry-run`, `--dim`) + `tests/test_vectors.py` (10 tests: synth unit + real-corpus acceptance). Outputs: `data/indices/{pos_ngrams,signature_ngrams}.npy` (116×1024) + JSON row maps (pair_id/side per row).
+- Fixed during work: (a) `cosine_nn` initially returned the query's own interview as nearest neighbor — added same-pair exclusion (leakage guard for Phase 5); (b) test wrongly assumed all rows nonzero — pair 30's article has zero signature n-grams, all-zero row is correct cosine behavior (sim 0 with everything).
+- Verified: all 58 articles self-similarity = 1 (both channels); NN plausibility: 01 Kimbell gold ↔ 51 Kimbell Maya / 63 Amon Carter (POS 0.91), 42 Teatro Dallas 40 ↔ 60 Latinx theater 0.732 / 28 Teatro Dallas 0.559 (lexical), 34 ↔ 84 0.512 — same-genre neighbors look right. 65 tests pass (10 new); ruff clean; corpus untouched.
+- Note: plan's "quote-integration channel" verify wording — the two persisted stores are the SPEC §9.3 pair (POS-ngram + signature-gram); quote-integration vectors not persisted (can add in Phase 4 if needed). Flagged for user.
+- State: step 6 ticked. Uncommitted for user review. Also in tree: `.gitignore` addition for models/ + launch/ (user-placed, future phases; uncommitted).
+- Next: Phase 1 step 7 — full check + closeout.
+- Open questions: none new.

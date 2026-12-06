@@ -1,134 +1,121 @@
-# Plan: Phase 5 — Generation PoC (SPEC §11 steps 16–18, §12)
+# Plan: Research Brief — the definitive in-repo write-up of Byline
 
-Goal: Produce one article per held-out interview under four cumulative ablation
-conditions (A baseline → D full hybrid), with full retrieval provenance, then
-evaluate (automated metrics + human-review packets). Generation runs on the
-shared 1234 model (same as extraction/calibration; DECISIONS 2026-12-06),
-retrieval from the finished Phase-4 store.
+Goal: Produce one long-form, paper-style markdown document (`docs/RESEARCH_BRIEF.md`)
+that tells the *entire* Byline story in extreme detail: the initial idea and goal,
+the considerations and rejected alternatives, every significant decision and why,
+the tech stack and its rationale, how the RAG knowledge bases are built and how
+retrieval shapes generation, how it was developed phase by phase, and the results
+including the headline negative finding. Synthesized from SPEC.md, docs/DECISIONS.md,
+docs/PROGRESS.md, docs/LESSONS.md, docs/ANTI_PATTERNS.md, docs/ARCHITECTURE.md,
+outputs/phase5-final-report.md, outputs/eval/HUMAN_EVAL_SUMMARY.md, and
+outputs/eval/metrics_table.md.
 
-Out of scope: fine-tuning (Phase 6 gate); graph DB vs flat decision (RQ4 —
-observe retrieval-relevance data, decide later); per-writing-type weights
-(RQ5 — `writing_types` stays reserved until eval evidence); LLM-judge scoring
-(secondary metric — deferred, human eval is primary per §12); prompt-engineering
-iterations beyond one pilot review; the "By" paragraph-role quirk (carried).
+Out of scope: README (deferred by user); code or config changes; external
+publication or submission; new literature research beyond a short, cited
+"how the science frames this" section (RAG, persona/style prompting, faithfulness
+vs. fluency); modifying any corpus-adjacent generated data.
 
-Approach: Build a per-condition **context assembler** (`generate/context.py`)
-that turns a held-out interview into typed sections — A: semantic-RAG neighbor
-examples; B: + lexical/syntactic refs + author style profile; C: + retrieved
-thought chains; D: + narrative structures via hybrid retrieval — each carrying
-provenance (pair id, channel, score) so every generated sentence budget is
-auditable. Conditions are cumulative: B⊃A, C⊃B, D⊃C, so gains attribute
-cleanly (§12). Prompts live in `prompts/` as one base + three small addenda.
-`byline generate` runs pair×condition, writes `outputs/generation/<pair>/<cond>/`
-(article + manifest with tokens/latency/retrieved ids), mocked in tests, live on
-1234 for the real run. Evaluation reuses existing machinery: `align/string_align`
-(source fidelity, quote accuracy), POS n-gram + sentence-length distance
-(structural), style vectors (lexical consistency), manifest accounting (efficiency,
-provenance integrity). Human eval is a rendered side-by-side packet per pair with
-the §12 rubric — the user is the primary judge. Rejected: LangChain/prompt
-frameworks (no new deps, SPEC §9.7 closed); generating from held-out *articles*
-(leaks the reference); one shared prompt with conditional blocks instead of
-addenda (attribution gets murky).
-
-Holdout guard (step 16, pre-verified): library = 49 non-holdout pairs
-(chains/narrative/style/vectors all built without holdout); `RetrievalStore`
-excludes holdout rows by default; demo + generator assert the queried interview
-IS a holdout pair and every retrieved id is non-holdout.
+Approach: A single narrative document (length whatever completeness requires; user removed the
+4–6k cap on approval), written section-by-section
+from existing in-repo evidence — no new experiments, no new data. Paper-style
+structure (abstract → motivation → system → results → discussion) but far more
+disclosure than the 145-line final report: design *rationale* and *rejected
+alternatives* get their own treatment (from DECISIONS.md and SPEC §5/§9), and the
+RAG machinery (5-channel store, hybrid scoring, context assembly, provenance
+invariant) is explained from first principles for a technically literate reader
+who wasn't in the room. A short science-context section anchors the finding
+against known RAG/hallucination literature (a handful of real citations, verified
+via literature search — no invented references). Corpus text is kept to short
+fragments only (names, single phrases) to respect the SPEC §13 #6 caution; the
+file lives in tracked `docs/` but the user reviews before any commit/push (rule 9).
+Rejected: putting it in `outputs/` (git-ignored → would vanish on fresh clone, the
+exact problem we're solving); splitting into multiple files (user asked for one
+document); rewriting SPEC.md (it stays the design source of truth; the brief is the
+retrospective narrative).
 
 Files to touch:
-- `src/byline/common/llm.py` — add `chat_text` (plain completion + usage capture); reuse client/retry
-- `src/byline/generate/context.py` — condition contexts A–D + provenance + holdout assertions
-- `src/byline/generate/prompts.py` — assemble base + cumulative addenda; token estimates
-- `src/byline/generate/run.py` — generation runner + manifest writer
-- `prompts/base.md`, `prompts/condition_b.md`, `condition_c.md`, `condition_d.md`
-- `src/byline/eval/auto_metrics.py` — automated §12 metrics from outputs + sources
-- `src/byline/cli.py` — `byline generate`, `byline eval-packets` commands
-- `tests/test_generate_context.py`, `tests/test_generate_run.py`, `tests/test_auto_metrics.py`
-- `outputs/generation/`, `outputs/eval/` (git-ignored artifacts)
+- `docs/PLAN.md` — this plan (overwrites the closed Phase 5 plan; its record lives
+  in PROGRESS.md/git history)
+- `docs/RESEARCH_BRIEF.md` — the deliverable (new)
+- `docs/PROGRESS.md` — append completion entry at the end
 
 Risks / unknowns:
-- Shared 1234 server may freeze mid-run (DECISIONS consequence) → runner writes
-  per-condition files immediately and resumes (`--skip-done`); user restarts server if needed.
-- Held-out interview length vs model context → runner trims to interview-only
-  (articles never enter prompts), logs prompt tokens; pilot on pair 06 first.
-- QA-format pair 81 → its interview is meta-advice style; generate as-is (honest
-  test of format heterogeneity, risk #7).
-- Hallucinated quotes in generated articles → quote-accuracy metric measures it;
-  this is expected output to evaluate, not a bug to pre-filter.
-- n=8 holdout → evaluation noise (risk #10); paired A–D comparison per interview
-  cancels variance; human eval primary.
+- Length vs. quality: "extreme detail" invites bloat; mitigated by the fixed
+  section outline below and a soft 4–6k word target.
+- Citations: only include references I can verify exist (feynman literature
+  search); if a claim lacks a real anchor, state it as project observation instead.
+- Corpus-quote caution: fragments only; if the user later publishes the brief
+  anywhere, fragments get a second look (flagged in the doc itself).
+- The 4–6k words is a lot of synthesis; steps are chunked so each section can be
+  reviewed/edited before the next is written.
+
+Outline (fixed):
+1. Abstract — the question, the system, the headline result in ~200 words.
+2. Origin & goals — the idea (model one author's editorial reasoning), what
+   "success" meant up front (SPEC §2 research objectives, §14 open questions),
+   what was explicitly out of scope from day one (§15).
+3. The corpus as ground truth — 58→57 pairs, format heterogeneity, the
+   telegraphic-shorthand problem, pair-60 removal as a data-integrity lesson.
+4. The four-layer author representation — profiles, thought chains, narrative
+   templates, style vectors; provenance tiers and the EXTRACTED_FROM invariant.
+5. The knowledge store & the graph question — SQLite+JSONL+numpy; why NOT
+   FAISS/Qdrant/graph-DB at this scale (§5.4, §9.5); RQ4 outcome.
+6. Retrieval, explained — the 5 channels and what each measures; hybrid scoring;
+   how a channel's vectors are built (embeddings vs. deterministic structural
+   vectors); how retrieval results become prompt context and thereby shape
+   generation (A–D ladder as the vehicle); the holdout guarantee.
+7. Tech stack & why — uv/Python 3.12, the OpenAI-compatible HTTP boundary
+   (model-agnosticism), llama-server for both chat and embeddings, spaCy,
+   pydantic/typer/rich, and the explicit rejected list (torch, Ollama, FAISS,
+   orchestration frameworks) with the reasoning from SPEC §9.
+8. How it was built — phases 0–5 as a development narrative (PLAN/PROGRESS as
+   evidence), prompt-hardening history (soft rules fail; examples work), the
+   user-gate points (pilot review, round-4 go/no-go), test culture (399 tests).
+9. The experiment — ablation ladder design, cumulative conditions, metrics
+   (auto secondary / human primary per §12), zero-leakage verification.
+10. Results — auto metrics table, human eval tally, the C-rubric vs
+    D-ranking split, per-layer ablation attribution.
+11. The headline finding — garble-repair fabrication: constant across context
+    depth; the 75/D metric inversion; what it means for RAG systems generally.
+12. What the science says — short section: RAG (Lewis et al. 2020),
+    attribution/faithfulness work, hallucination-in-summarization literature;
+    3–6 verified citations positioning the finding. No invented references.
+13. Research questions answered — RQ1–RQ6 table with outcomes.
+14. Limitations & threats to validity — n=8, single model, grading hazards,
+    auto-metric ceilings.
+15. Verdict & what would come next — Phase 6 gate (no fine-tune), the three
+    parked threads (hedge prompt, garble-detection gate, external write-up).
 
 Steps:
-- [x] 1. `chat_text` in `common/llm.py` (plain text completion, retries, usage
-      capture). (verify: unit tests with mocked httpx; live ping optional.) — DONE
-      2026-12-06: `ChatResult` dataclass (text + prompt/completion/total tokens);
-      retry trigger = empty reply only (thinking-server gotcha); connection errors
-      surface, not retried. 8 mocked tests + 1 live test (passed on 1234).
-- [x] 2. `generate/context.py` — context assembler A–D from interview +
-      RetrievalStore + chains/narrative/style artifacts, typed sections with
-      provenance, holdout assertions, per-section token caps. — DONE
-      2026-12-06: `CONDITION_SECTIONS` registry + cumulative assemble; offline
-      semantic query (stored interview row) + hashed lexical/syntactic queries;
-      D ranks side channels (pair channels have no query shape — DECISIONS).
-      15 synthetic tests; pair-06 smoke totals A 4.8k / B 6.7k / C 8.4k /
-      D 8.7k est. tokens, zero holdout leakage.
-      (verify: synthetic-store unit tests; real-data smoke — pair 06 interview →
-      4 contexts, all retrieved ids non-holdout, B⊃A ⊂ C ⊂ D section nesting.)
-- [x] 3. `prompts/` base + addenda + `generate/prompts.py` assembly. — DONE
-      2026-12-06: base.md + condition_{b,c,d}.md (cumulative addenda); 
-      `build_prompt(sections, condition)` -> `PromptBundle` (messages, section_names,
-      token estimate, sha256 for manifests); section/condition mismatch raises.
-      (verify: snapshot test — condition prompts contain exactly the expected
-      sections, cumulative ordering, base identical across conditions.) — 15 tests
-      green; real pair-06 smoke: A 5.2k / B 7.4k / C 9.2k / D 9.7k est. tokens,
-      prefix property + base identity hold on real data.
-- [x] 4. `generate/run.py` + `byline generate --pair --conditions --dry-run`
-      (manifest: prompt hash, token estimate, latency, retrieved ids; `--skip-done`).
-      (verify: mocked-LLM end-to-end test writes article+manifest per condition.)
-      — DONE 2026-12-06: `generate_one` + resumable `run_holdout_generation`
-      (unit = pair×condition; article.md + manifest.json written per unit
-      immediately; failures file, never silent); `byline generate --pair
-      --conditions --all --dry-run --show-prompt --force`. Manifest carries
-      prompt_sha256, per-section token estimates + retrieved ids, server token
-      usage, latency. 12 mocked tests; dry-run verified on pair 06 (A 5,180 /
-      D 9,695 est. tokens — matches step-3 smoke); non-holdout pair refused.
-- [x] 5. Live pilot: generate pair 06 × conditions A–D on 1234.
-      (verify: outputs exist, plausible length; **user reviews pilot** before
-      the full batch — go/no-go on prompt quality.) — DONE 2026-12-06:
-      4/4 units generated on shared 1234 (Qwen4-35B-A3B IQ4_XS), 1373/1072/
-      1412/1406 words (A/B/C/D), zero failures, quote spot-check verbatim
-      against pair-06 interview. **User review pending (go/no-go).**
-- [x] 6. `eval/auto_metrics.py` — DONE 2026-12-06. `byline eval-metrics --pair NN`
-      → `outputs/eval/<pair>/metrics.json`; quote ladder (verbatim/near/
-      paraphrase/unsupported, min-match-block=4), sentence traceability, POS
-      2g/3g jaccard+containment + sentence-length distance, TTR/signature/
-      author-profile cosine (holdout excluded), manifest provenance checks.
-      23 fixture tests; pilot run: 0 unsupported quotes, prov OK ×4, D
-      lowest-fidelity sentence = known round-4 residue (convergent validity).
-      File is `src/byline/eval/auto_metrics.py`, tests `tests/test_auto_metrics.py`.
-- [x] 7. `byline eval-packets` — render `outputs/eval/<pair>.md`: A–D side by
-      side + reference article + §12 rubric checklist. — DONE 2026-12-06:
-      `src/byline/eval/packets.py` + `byline eval-packets --pair NN | --all
-      --conditions` → packet with auto-metrics table (if metrics.json exists),
-      source interview, reference article, per-condition article + manifest
-      snapshot + §12 human rubric (5 criteria + fidelity flag, 24 checkboxes),
-      overall ranking questions. 11 fixture tests. Pilot 06 rendered; all 8
-      pairs rendered. **User format review pending with the human-eval pass.**
-- [x] 8. Full ladder run: 8 pairs × 4 conditions on 1234; auto metrics on all.
-      — DONE 2026-12-06: 28 units generated (06 skipped as done) + 4 pilot =
-      32/32, **0 failures** (`outputs/generation_failures.jsonl` empty),
-      29,706 completion tokens, mean latency 11.9s. Auto metrics on all 8
-      pairs; aggregate table `outputs/eval/metrics_table.md`. Notable: pair
-      28/A 11/11 unsupported quotes (fidelity 0.045); 59/B 4 unsupported;
-      33/D, 59/A 1 each. Aggregate unsupported: A 12 / B 4 / C 0 / D 1.
-- [x] 9. Full check + closeout. — DONE 2026-12-06: `ruff check` ✓,
-      `ruff format --check` ✓, pytest **399 passed / 6 skipped**. PLAN/PROGRESS/
-      LESSONS updated; corpus untouched; work left uncommitted (rule 9).
+- [x] 1. Literature anchors: verify 3–6 real citations for §12 via
+      feynman_science_database_search (RAG, faithfulness/hallucination).
+      (verify: each citation has a resolvable ID/DOI/URL recorded in a scratch
+      note; zero unverifiable references make it into the doc.)
+      — DONE 2026-12-06: 6 verified: arXiv 2005.11401 (Lewis RAG, NeurIPS 20),
+      2312.10997 (Gao RAG survey), 2202.03629 (Ji hallucination survey, ACM
+      CSUR, DOI 10.1145/3571730), 2111.09525 (Laban SummaC, TACL), 2305.06311
+      (Yue attribution eval, EMNLP F), NAACL 10.18653/v1/2021.naacl-main.383
+      (Pagnoni FRANK). Rejected 2 wrong ID guesses (2005.00741 = 5G paper;
+      2203.08913 = Memorizing Transformers) — verified by lookup, not memory.
+- [ ] 2. Draft §1–3 (abstract, origin, corpus).
+      (verify: user-readable; every factual claim traces to SPEC/PROGRESS;
+      no corpus quotes longer than a phrase.)
+- [ ] 3. Draft §4–7 (representation, store, retrieval-explained, stack).
+      (verify: the retrieval section correctly describes the shipped 5-channel
+      store — cross-checked against src/byline retrieval code, not just SPEC.)
+- [ ] 4. Draft §8–9 (development narrative, experiment design).
+      (verify: dates/numbers match PROGRESS.md entries.)
+- [ ] 5. Draft §10–12 (results, headline finding, science context).
+      (verify: every number matches metrics_table.md / HUMAN_EVAL_SUMMARY.md;
+      citations from step 1 only.)
+- [ ] 6. Draft §13–15 (RQ table, limitations, verdict) + final polish pass:
+      internal consistency, word count in 4–6k, read the whole doc end-to-end.
+      (verify: spot-check 5 numeric
+      claims against sources; corpus-fragment audit.)
+- [ ] 7. Closeout: append PROGRESS.md entry; leave uncommitted for user review
+      (rule 9). (verify: `git status` shows only PLAN/PROGRESS/RESEARCH_BRIEF.)
 
-Done when: comparable A–D outputs exist for all 8 held-out interviews with
-provenance manifests; automated metrics table produced; human-eval packets
-rendered for user review; full check passes; corpus untouched; work left
-uncommitted for user review (standing rule).
-
-**SPEC Phase 5 acceptance:** comparable outputs per condition on the same
-held-out interview; ablation attribution (which layer earns its context budget).
+Done when: `docs/RESEARCH_BRIEF.md` exists as a complete, internally consistent,
+complete paper-style narrative covering all 15 outlined sections; all numbers
+trace to in-repo evidence; all citations are real; no full corpus passages
+quoted; work left uncommitted for the user.

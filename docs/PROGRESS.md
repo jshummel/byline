@@ -390,3 +390,11 @@
 - No code changes; corpus untouched; nothing committed (rule 9). Working-tree delta: docs (PROGRESS/LESSONS/DECISIONS) only.
 - Next: user reviews/commits. Optional threads parked in the report §7 — user picks.
 - Open questions: untracked `spikes/` (gitignore vs delete — still parked).
+
+## 2026-12-06 (32) — RESEARCH BRIEF COMPLETE (docs/RESEARCH_BRIEF.md)
+- Done: All 15 sections drafted and reviewed chunk-by-chunk with the user (Steps 1–6): §1–3 abstract/origin/corpus; §4–7 representation/store/retrieval/stack; §8–9 build narrative/experiment design; §10–12 results/headline garble-repair finding/verified science context; §13–15 RQ table/limitations/verdict. ~8,300 words.
+- Sources: SPEC.md, DECISIONS/PROGRESS/LESSONS/ANTI_PATTERNS, outputs/phase5-final-report.md, outputs/eval/{metrics_table,HUMAN_EVAL_SUMMARY}.md, live data/derived counts (fresh counts superseded two PROGRESS numbers: theme_extraction 14 not 13; tiers 103/252 not 100/247).
+- Citations: 6 literature anchors, all verified live (arXiv API ×5: 2005.11401, 2312.10997, 2202.03629+DOI 10.1145/3571730, 2111.09525, 2305.06311; Crossref ×1: FRANK DOI 10.18653/v1/2021.naacl-main.383). Two wrong-ID guesses rejected earlier (2005.00741, 2203.08913).
+- Corrections caught in review: "Jeff Hurst" fabrication is pair 75 (not 63 — Hurst is a legitimate name in pair 28's notes); narrative templates cover all 49 chains (24/18/5/2, no no_template); narrative_failures.jsonl is empty post-regeneration (§4 says so).
+- No code changes; corpus untouched; nothing committed (rule 9). Uncommitted delta now includes docs/RESEARCH_BRIEF.md.
+- Next: user reviews/commits the docs delta.

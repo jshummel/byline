@@ -55,6 +55,25 @@ def llm_ping() -> None:
     typer.echo(f"reply:  {content!r} in {time.time() - t0:.1f}s")
 
 
+@app.command("embed-ping")
+def embed_ping() -> None:
+    """Phase 4: verify the embedding llama-server (port 8081) answers /v1/embeddings."""
+    import time
+
+    from byline.common.embed import EmbedConfigError, embed_texts, get_embed_client
+
+    s = Settings()
+    try:
+        client = get_embed_client(s)
+    except EmbedConfigError as e:
+        raise typer.BadParameter(str(e)) from e
+    t0 = time.time()
+    vectors = embed_texts(client, s.embed_model, ["Byline embedding ping"])
+    typer.echo(f"server: {s.embed_base_url}")
+    typer.echo(f"model:  {s.embed_model}")
+    typer.echo(f"dim:    {len(vectors[0])} in {time.time() - t0:.1f}s")
+
+
 @app.command("extract-chain")
 def extract_chain_cmd(
     pair: Annotated[

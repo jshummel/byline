@@ -227,3 +227,11 @@
 - Committed + pushed at user instruction: step 6 (22dd2d9) + this closeout. `spikes/` still untracked (policy pending).
 - Next: Phase 4 — hybrid retrieval (SPEC §11 steps 14–15). Watch: needs the second llama-server / embedding decision (VRAM) flagged since Phase 2; vector-independent test (reliquaries ↔ dance company) is the acceptance anchor.
 - Open questions carried: "By" paragraph-role quirk → segments change needs regeneration (ask user first); untracked `spikes/`.
+
+## 2026-12-06 (15) — PHASE 4 STEP 1: embedding client (EmbeddingGemma-2 on 8081)
+- Done: `src/byline/common/embed.py` (batched `embed_texts` over the user's second llama-server — `launch/embedding.sh`, EmbeddingGemma-2 UD-Q4_K_XL, 768-d; `EmbedConfigError` when EMBED_MODEL unset; `EmbedServerError` mapping connection-refused → "start launch/embedding.sh" and HTTP 501 → "start with --embeddings"; re-sorts reply by index, raises on count mismatch instead of mis-ordering) + `byline embed-ping` CLI (dim 768 in 0.2s) + 9 tests (`tests/test_embed.py`, 8 mocked + 1 BYLINE_LIVE-gated).
+- `.env` now sets EMBED_BASE_URL/EMBED_MODEL/EMBED_DIM (local, git-ignored; `.env.example` already had the Phase-4 block).
+- Live verification: same-topic (01 article↔01 interview) cosine 0.833 vs unrelated (01↔42) 0.647 — semantic channel premise holds. `query: ` prefix moved cosines ≤0.008 (noise) → decision: **no task prefixes, symmetric embedding**; sidecar in step 2 must record this. Chat server 1234 answered PONG after 8081 traffic (no VRAM contention issue at 176 MB).
+- Verified: ruff check + format clean; **217 passed + 3 skipped**; BYLINE_LIVE=1 live embed test passes. Corpus untouched.
+- State: PLAN step 1 ticked. Nothing committed (user rule); user to decide commit/push after step review.
+- Next: step 2 — paragraph-level embed job with disk cache → `semantic_embeddings.npy` (114 side vectors) + JSON row map.

@@ -155,3 +155,4 @@
 - Tests: +36 (test_editorial_schema 20, test_extract 16 + live) → 123 pass + 2 skips; ruff check+format clean; BYLINE_LIVE=1 pair-01 live test passes.
 - Watch items for step 6/7: (1) over-citation (19 vs 6 gold spans) — calibration sheet should judge evidence parsimony, or tighten prompt if user wants; (2) model labeled all 19 evidence spans speaker=interviewee (plausible for quoted notes, unverified); (3) interpretation tier model_inferred vs gold's author_documented — rubric question for calibration.
 - Corpus untouched; nothing committed (user rule). data/derived/thought_chains.jsonl now holds 1 chain (pair 01).
+- Postscript: step 5 committed and pushed as d2cec38 at user request (8 files, +1323/−1; spikes/ excluded per spikes policy). PROGRESS/LESSONS edits after the commit remain uncommitted for the next batch.

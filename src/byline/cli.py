@@ -55,6 +55,98 @@ def llm_ping() -> None:
     typer.echo(f"reply:  {content!r} in {time.time() - t0:.1f}s")
 
 
+@app.command("extract-chain")
+def extract_chain_cmd(
+    pair: Annotated[str, typer.Option("--pair", help="Pair id to extract (e.g. 01).")],
+    segments: Annotated[Path, typer.Option(help="segments.jsonl.")] = Path(
+        "data/derived/segments.jsonl"
+    ),
+    alignments: Annotated[
+        Path, typer.Option(help="alignments.jsonl (from `byline align`).")
+    ] = Path("data/derived/alignments.jsonl"),
+    manifest: Annotated[Path, typer.Option(help="manifest.jsonl.")] = Path(
+        "data/derived/manifest.jsonl"
+    ),
+    taxonomy: Annotated[Path, typer.Option(help="Taxonomy config.")] = Path(
+        "configs/editorial_taxonomy.json"
+    ),
+    out: Annotated[Path, typer.Option(help="Thought-chains JSONL (upsert per pair).")] = Path(
+        "data/derived/thought_chains.jsonl"
+    ),
+    thinking: Annotated[
+        bool, typer.Option("--thinking", help="Keep model thinking on (default: off).")
+    ] = False,
+    max_tokens: Annotated[int, typer.Option(help="Completion token budget.")] = 8192,
+    few_shot: Annotated[
+        bool,
+        typer.Option(
+            "--few-shot/--no-few-shot",
+            help="Include the pair-01 gold chain as exemplar (never for pair 01 itself).",
+        ),
+    ] = True,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Build the prompt; print stats; call nothing.")
+    ] = False,
+    show_prompt: Annotated[
+        bool, typer.Option("--show-prompt", help="Print the full prompt (with dry-run).")
+    ] = False,
+) -> None:
+    """Phase 2: extract one pair's thought chain via the LLM (docs/PLAN.md step 5+)."""
+    from byline.editorial.extract import (
+        ExtractionError,
+        HoldoutPairError,
+        build_prompt,
+        extract_chain,
+        load_pair_alignments,
+        load_spans,
+        upsert_chain,
+    )
+
+    if dry_run:
+        prompt = build_prompt(
+            pair=pair,
+            spans=load_spans(segments, pair),
+            alignments=load_pair_alignments(alignments, pair),
+            taxonomy_path=taxonomy,
+            gold_exemplar_path=(
+                None
+                if pair == "01" or not few_shot
+                else Path("experiments/pair01-hand-experiment/thought_chain_001.json")
+            ),
+        )
+        if show_prompt:
+            typer.echo(prompt)
+        else:
+            typer.echo(f"prompt for pair {pair}: {len(prompt)} chars")
+        return
+
+    try:
+        chain, meta = extract_chain(
+            pair,
+            segments=segments,
+            alignments_path=alignments,
+            manifest_path=manifest,
+            taxonomy_path=taxonomy,
+            thinking=thinking,
+            max_tokens=max_tokens,
+            few_shot=few_shot,
+        )
+    except HoldoutPairError as e:
+        raise typer.BadParameter(str(e)) from e
+    except ExtractionError as e:
+        typer.echo(f"FAILED: {e}", err=True)
+        raise typer.Exit(code=1) from e
+
+    n = upsert_chain(chain, out)
+    typer.echo(f"pair {pair}: operation={chain.operation} theme={chain.central_theme!r}")
+    typer.echo(
+        f"evidence={meta['n_evidence']} alignments={meta['n_alignments_in_chain']} "
+        f"latency={meta['latency_s']}s thinking={meta['thinking']} "
+        f"few_shot={meta['few_shot']} repair={meta['repair_attempts']}"
+    )
+    typer.echo(f"upserted -> {out} ({n} chains)")
+
+
 @app.command()
 def align(
     segments: Annotated[Path, typer.Option(help="segments.jsonl (from `byline segment`).")] = Path(

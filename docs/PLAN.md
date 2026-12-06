@@ -71,9 +71,14 @@ Steps:
       contextual_framing 5 labels) + 4 dropped (contradiction_discovery, causal_reconstruction,
       implication_discovery, counterargument — 0/30 pilot labels; revival rule: step-6 'other' bucket).
       Verified: 30/30 pilot labels mapped exactly once; all exemplar spans exist pair-matched in segments.jsonl.
-- [ ] 5. Schema + extraction module: pydantic §4.2 v1.2; `byline extract-chain --pair 01`; run on pair 01
+- [x] 5. Schema + extraction module: pydantic §4.2 v1.2; `byline extract-chain --pair 01`; run on pair 01
       (verify: chain validates; operation + central_theme agree with the gold hand chain; notes-derived evidence
       carries `author_documented`; decide thinking-off vs on and record in PROGRESS)
+      — 2026-12-06: done; `editorial/{schema,extract}.py` + `byline extract-chain`. Pair-01 zero-shot
+      thinking-off run: 18.9s, no repair round; operation MATCH; all 6 gold evidence spans recalled
+      (precision 0.32, over-cites); theme semantically equivalent; title_link exact. Evidence tiers forced
+      author_documented by backfill (SPEC §3.5). DECISION: thinking-off for step 6 (PROGRESS 2026-12-06 (5)).
+      +36 tests → 123 pass; live pair-01 test green under BYLINE_LIVE=1.
 - [ ] 6. Corpus extraction run: all non-holdout pairs → `data/derived/thought_chains.jsonl` + failures file
       (verify: every chain validates; zero holdout pairs present; spot-check 3 pairs vs manual reading;
       report operation distribution + tier counts + mean latency)

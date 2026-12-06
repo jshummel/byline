@@ -1261,5 +1261,53 @@ def generate_cmd(
         )
 
 
+@app.command("eval-metrics")
+def eval_metrics_cmd(
+    pair: Annotated[str, typer.Option("--pair", help="Holdout pair id (e.g. 06).")],
+    conditions: Annotated[
+        str, typer.Option("--conditions", help="Comma-separated conditions (A,B,C,D).")
+    ] = "A,B,C,D",
+    gen_dir: Annotated[Path, typer.Option("--gen-dir", help="Generation output root.")] = Path(
+        "outputs/generation"
+    ),
+    out: Annotated[
+        Path | None,
+        typer.Option("--out", help="Metrics JSON path (default outputs/eval/<pair>/metrics.json)."),
+    ] = None,
+) -> None:
+    """Phase 5 step 6: automated metrics (SPEC §12 auto rows) for one pair's units."""
+    from byline.eval.auto_metrics import ALL_CONDITIONS, run_pair
+
+    conds = tuple(c.strip().upper() for c in conditions.split(",") if c.strip())
+    bad = [c for c in conds if c not in ALL_CONDITIONS]
+    if not conds or bad:
+        raise typer.BadParameter(
+            f"--conditions must be a comma list of {list(ALL_CONDITIONS)} (got {conditions!r})"
+        )
+    out_path = out or Path("outputs/eval") / pair / "metrics.json"
+
+    report = run_pair(pair, conditions=conds, gen_dir=gen_dir, out_path=out_path)
+    typer.echo(f"pair {pair}: reference_available={report['reference_available']} -> {out_path}")
+    for cond, m in report["units"].items():
+        qa, fid = m["quote_accuracy"], m["source_fidelity"]
+        st, lx = m["structural_similarity"], m["lexical_consistency"]
+        eff, prov = m["efficiency"], m["provenance_integrity"]
+        counts = qa["counts"]
+        typer.echo(
+            f"  {cond}: words={eff['word_count']} "
+            f"quotes={qa['n_quotes']} (verb={counts['verbatim']} near={counts['near_verbatim']} "
+            f"para={counts['paraphrase']} UNSUP={counts['unsupported']}) "
+            f"fidelity_trace={fid['traceable_rate_0.55']} "
+            f"pos_jac={st['pos_ngram_jaccard']} len_gap={st['mean_len_gap']} "
+            f"ttr_gap={lx['ttr_gap']} sig_cont={lx['signature_containment']} "
+            f"author_cos={lx.get('author_profile_cosine')} "
+            f"prov={'OK' if prov['all_ok'] else 'FAIL'}"
+        )
+        if not prov["all_ok"]:
+            for c in prov["checks"]:
+                if not c["ok"]:
+                    typer.echo(f"    provenance: {c['check']} failed {c['detail']}", err=True)
+
+
 if __name__ == "__main__":
     app()

@@ -43,7 +43,7 @@ Files to touch:
 - `prompts/base.md`, `prompts/condition_b.md`, `condition_c.md`, `condition_d.md`
 - `src/byline/eval/auto_metrics.py` — automated §12 metrics from outputs + sources
 - `src/byline/cli.py` — `byline generate`, `byline eval-packets` commands
-- `tests/test_generate_context.py`, `tests/test_generate_run.py`, `tests/test_eval_auto_metrics.py`
+- `tests/test_generate_context.py`, `tests/test_generate_run.py`, `tests/test_auto_metrics.py`
 - `outputs/generation/`, `outputs/eval/` (git-ignored artifacts)
 
 Risks / unknowns:
@@ -98,10 +98,14 @@ Steps:
       4/4 units generated on shared 1234 (Qwen4-35B-A3B IQ4_XS), 1373/1072/
       1412/1406 words (A/B/C/D), zero failures, quote spot-check verbatim
       against pair-06 interview. **User review pending (go/no-go).**
-- [ ] 6. `eval/auto_metrics.py` — source fidelity + quote accuracy (string_align),
-      structural similarity (POS overlap, sentence-length distance), lexical
-      consistency (TTR, signature n-grams, profile cosine), efficiency +
-      provenance integrity (manifests). (verify: fixture unit tests; run on pilot.)
+- [x] 6. `eval/auto_metrics.py` — DONE 2026-12-06. `byline eval-metrics --pair NN`
+      → `outputs/eval/<pair>/metrics.json`; quote ladder (verbatim/near/
+      paraphrase/unsupported, min-match-block=4), sentence traceability, POS
+      2g/3g jaccard+containment + sentence-length distance, TTR/signature/
+      author-profile cosine (holdout excluded), manifest provenance checks.
+      23 fixture tests; pilot run: 0 unsupported quotes, prov OK ×4, D
+      lowest-fidelity sentence = known round-4 residue (convergent validity).
+      File is `src/byline/eval/auto_metrics.py`, tests `tests/test_auto_metrics.py`.
 - [ ] 7. `byline eval-packets` — render `outputs/eval/<pair>.md`: A–D side by
       side + reference article + §12 rubric checklist.
       (verify: packet renders for pilot pair; user review format agreed.)

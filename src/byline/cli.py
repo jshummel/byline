@@ -698,6 +698,97 @@ def narrative_cmd(
     typer.echo(f"upserted -> {out} ({n} records)")
 
 
+@app.command("embed")
+def embed_cmd(
+    segments: Annotated[Path, typer.Option(help="Segments JSONL (from `byline segment`).")] = Path(
+        "data/derived/segments.jsonl"
+    ),
+    out: Annotated[
+        Path, typer.Option(help="Vector output dir (semantic_embeddings.npy + .json).")
+    ] = Path("data/indices"),
+    cache: Annotated[
+        Path, typer.Option(help="Per-span embedding cache dir (disk-cached, re-runs are no-ops).")
+    ] = Path("data/indices/embed_cache"),
+    side: Annotated[
+        str, typer.Option("--side", help="Which side's paragraphs to embed: article|interview|all.")
+    ] = "all",
+    batch_size: Annotated[int, typer.Option(help="Texts per /v1/embeddings request.")] = 16,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Count cache misses; no server calls, nothing written."),
+    ] = False,
+) -> None:
+    """Phase 4: semantic channel — paragraph embeddings → 114 side vectors (SPEC §6.2)."""
+    from byline.store.vectors import (
+        SIDES,
+        SemanticCoverageError,
+        build_semantic,
+        collect_vectors,
+        load_side_paragraphs,
+    )
+
+    if side not in (*SIDES, "all"):
+        raise typer.BadParameter(f"--side must be one of {', '.join([*SIDES, 'all'])}")
+    if not segments.exists():
+        raise typer.BadParameter(f"no such file: {segments} — run `byline segment` first")
+
+    spans = load_side_paragraphs(segments)
+    n_pairs = len({s["pair_id"] for s in spans})
+    typer.echo(f"paragraphs: {len(spans)} first-class spans across {n_pairs} pairs")
+
+    if dry_run:
+        _, missing = collect_vectors(spans, cache)
+        by_side: dict[str, int] = {}
+        for s in missing:
+            by_side[s["side"]] = by_side.get(s["side"], 0) + 1
+        detail = ", ".join(f"{k}: {v}" for k, v in sorted(by_side.items())) or "none"
+        typer.echo(f"dry-run: {len(missing)} paragraphs uncached ({detail}) — nothing written")
+        return
+
+    from byline.common.config import Settings
+    from byline.common.embed import EmbedConfigError, get_embed_client
+
+    s = Settings()
+    try:
+        client = get_embed_client(s)
+    except EmbedConfigError as e:
+        raise typer.BadParameter(str(e)) from e
+
+    only_sides = None if side == "all" else (side,)
+    try:
+        info = build_semantic(
+            segments,
+            out,
+            cache_dir=cache,
+            client=client,
+            model=s.embed_model,
+            only_sides=only_sides,
+            batch_size=batch_size,
+            on_progress=lambda n: typer.echo(f"embedding {n} paragraphs via {s.embed_base_url}"),
+        )
+    except SemanticCoverageError as e:
+        raise typer.BadParameter(str(e)) from e
+
+    typer.echo(
+        f"{info['n_rows']} rows x {info['dim']} dims ({info['n_paragraphs']} paragraphs) "
+        f"-> {info['npy']} + {info['json']}"
+    )
+
+    # Row-order cross-check against the Phase 1 sidecar (same pairs, same order).
+    pos_sidecar = out / "pos_ngrams.json"
+    if pos_sidecar.exists():
+        pos_rows = json.loads(pos_sidecar.read_text(encoding="utf-8"))["rows"]
+        semantic_rows = json.loads(Path(info["json"]).read_text(encoding="utf-8"))["rows"]
+        sem_order = [(r["pair_id"], r["side"]) for r in semantic_rows]
+        pos_order = [(r["pair_id"], r["side"]) for r in pos_rows]
+        if sem_order == pos_order:
+            typer.echo(f"row order matches pos_ngrams sidecar ({len(pos_order)} rows)")
+        else:
+            typer.echo(
+                f"WARNING: row order/pairs differ from pos_ngrams sidecar ({len(pos_order)} rows)"
+            )
+
+
 @app.command("narrative-report")
 def narrative_report_cmd(
     records: Annotated[

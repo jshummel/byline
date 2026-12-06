@@ -71,10 +71,17 @@ Steps:
       `query: ` prefix changes cosines by ≤0.008 (noise) → **DECISION: no prefixes, symmetric
       embedding** (recorded for the step-2 sidecar). Chat server 1234 healthy (PONG) after 8081
       traffic. 9 tests (8 mocked + 1 live-gated).
-- [ ] 2. Semantic vectors: paragraph-level embed job with disk cache (`data/indices/embed_cache/`
+- [x] 2. Semantic vectors: paragraph-level embed job with disk cache (`data/indices/embed_cache/`
       keyed by span-id hash) → aggregate to 114 side vectors → `semantic_embeddings.npy` + JSON
       row map. (verify: row map covers all 57 pairs × 2 sides; re-run is a cache no-op; L2 norms
       ≈ 1; pair-01 spot-check sensible.)
+      — 2026-12-06: done; `store/vectors.py` + `byline embed` (--side/--dry-run). Cache key hashes
+      (pair, span_id, **text**) — deviation from span-id-only so regenerated text re-embeds
+      (noted in PROGRESS). Scope: article `paragraph` + interview FIRST_CLASS_SECTIONS = 3142 spans.
+      Required a `launch/embedding.sh` fix (--batch-size/--ubatch-size 4096; a 539-tok paragraph
+      exceeded the default 512 physical batch). Built in 30s; re-run = cache no-op (0.7s, 0 misses);
+      114 rows, norms = 1.000000, row order matches pos_ngrams sidecar; pair-01 art↔int 0.950 >
+      unrelated 0.877; 01 art↔51 art 0.893 (step-6 transfer anchor looks viable). 15 tests.
 - [ ] 3. Cognitive + narrative channel vectors from thought_chains.jsonl + narrative.jsonl
       (deterministic hashed bags, §9.3 model-free idioms). (verify: 49 rows each; pair-01
       neighbors plausible — observation-template chains cluster; unit tests on feature builders.)

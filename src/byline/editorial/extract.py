@@ -15,7 +15,11 @@ Holdout guard: extraction refuses any pair listed in configs/holdout.json (Phase
 from __future__ import annotations
 
 import json
+import statistics
 import time
+from collections import Counter
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +120,27 @@ class ExtractionError(RuntimeError):
 
 def load_holdout_pairs(path: Path) -> set[str]:
     return set(json.loads(Path(path).read_text(encoding="utf-8"))["pairs"])
+
+
+def load_manifest_pair_ids(manifest_path: Path) -> list[str]:
+    """All pair ids in manifest order (manifest is written sorted)."""
+    return [
+        json.loads(line)["pair_id"]
+        for line in Path(manifest_path).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+
+def load_done_pairs(out_path: Path) -> set[str]:
+    """Pair ids already extracted in a previous run (resume support, step 6)."""
+    out_path = Path(out_path)
+    if not out_path.exists():
+        return set()
+    return {
+        json.loads(line)["pair_id"]
+        for line in out_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    }
 
 
 def _pair_rows(path: Path, pair: str) -> list[dict]:
@@ -429,6 +454,145 @@ def extract_chain(
         "repair_attempts": len(problems) > 0,
     }
     return chain, meta
+
+
+def _failure_entry(pair: str, kind: str, message: str, raw: str | None) -> dict[str, Any]:
+    return {
+        "pair_id": pair,
+        "kind": kind,  # non_json_reply | validation_failed | unexpected:<Type>
+        "message": message,
+        "raw_reply_excerpt": (raw or "")[:2000],
+        "failed_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+
+
+def run_corpus_extract(
+    *,
+    segments: Path = Path("data/derived/segments.jsonl"),
+    alignments_path: Path = Path("data/derived/alignments.jsonl"),
+    manifest_path: Path = Path("data/derived/manifest.jsonl"),
+    taxonomy_path: Path = Path("configs/editorial_taxonomy.json"),
+    holdout_path: Path = Path("configs/holdout.json"),
+    out_path: Path = Path("data/derived/thought_chains.jsonl"),
+    failures_path: Path = Path("data/derived/extraction_failures.jsonl"),
+    thinking: bool = False,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+    temperature: float = DEFAULT_TEMPERATURE,
+    repair_retries: int = 1,
+    few_shot: bool = True,
+    force: bool = False,
+    settings: Settings | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Extract every non-holdout pair in the manifest (docs/PLAN.md Phase 2 step 6).
+
+    Resumable: pairs already in `out_path` are skipped unless `force`. Failures never
+    stop the run — each is appended to `failures_path` (rewritten at run start, flushed
+    after every failure) and retried on the next run. A final audit raises if any
+    holdout pair appears in the output (Phase 5 hard rule).
+    """
+    note = progress or (lambda _line: None)
+    pair_ids = load_manifest_pair_ids(manifest_path)
+    holdout = load_holdout_pairs(holdout_path)
+    done = set() if force else load_done_pairs(out_path)
+
+    failures: list[dict[str, Any]] = []
+    Path(failures_path).write_text("", encoding="utf-8")  # reflect THIS run's attempts
+
+    extracted: list[str] = []
+    skipped_done: list[str] = []
+    skipped_holdout: list[str] = []
+    metas: list[dict[str, Any]] = []
+    ops: Counter = Counter()
+    evidence_tiers: Counter = Counter()
+    element_tiers: Counter = Counter()
+    zero_alignment_pairs: list[str] = []
+
+    for pair in pair_ids:
+        if pair in holdout:
+            skipped_holdout.append(pair)
+            note(f"pair {pair}: SKIP holdout")
+            continue
+        if pair in done:
+            skipped_done.append(pair)
+            note(f"pair {pair}: SKIP already extracted")
+            continue
+        try:
+            chain, meta = extract_chain(
+                pair,
+                segments=segments,
+                alignments_path=alignments_path,
+                manifest_path=manifest_path,
+                taxonomy_path=taxonomy_path,
+                holdout_path=holdout_path,
+                thinking=thinking,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                repair_retries=repair_retries,
+                few_shot=few_shot,
+                settings=settings,
+            )
+        except ExtractionError as e:
+            kind = "non_json_reply" if "not JSON" in str(e) else "validation_failed"
+            failures.append(_failure_entry(pair, kind, str(e), e.raw))
+            Path(failures_path).write_text(
+                "".join(json.dumps(f, ensure_ascii=False) + "\n" for f in failures),
+                encoding="utf-8",
+            )
+            note(f"pair {pair}: FAILED ({kind})")
+            continue
+        except Exception as e:  # noqa: BLE001 — a run must survive any single-pair bug
+            failures.append(_failure_entry(pair, f"unexpected:{type(e).__name__}", str(e), None))
+            Path(failures_path).write_text(
+                "".join(json.dumps(f, ensure_ascii=False) + "\n" for f in failures),
+                encoding="utf-8",
+            )
+            note(f"pair {pair}: FAILED (unexpected:{type(e).__name__})")
+            continue
+        upsert_chain(chain, out_path)
+        extracted.append(pair)
+        metas.append(meta)
+        ops[chain.operation] += 1
+        for ev in chain.evidence:
+            evidence_tiers[ev.tier] += 1
+        for obs in chain.observations:
+            element_tiers[obs.tier] += 1
+        for interp in chain.interpretations:
+            element_tiers[interp.tier] += 1
+        if meta["n_alignments_in_chain"] == 0:
+            zero_alignment_pairs.append(pair)
+        note(
+            f"pair {pair}: {chain.operation} evidence={meta['n_evidence']} "
+            f"latency={meta['latency_s']}s" + (" repair" if meta["repair_attempts"] else "")
+        )
+
+    # Final holdout audit — a holdout pair in the output is a hard-rule violation.
+    contaminated = load_done_pairs(out_path) & holdout
+    if contaminated:
+        raise RuntimeError(
+            f"holdout pairs {sorted(contaminated)} present in {out_path} — "
+            "Phase 5 hard rule violated; remove them before proceeding"
+        )
+
+    latencies = [m["latency_s"] for m in metas]
+    summary: dict[str, Any] = {
+        "extracted": extracted,
+        "n_extracted": len(extracted),
+        "skipped_done": skipped_done,
+        "skipped_holdout": skipped_holdout,
+        "failures": failures,
+        "operations": dict(ops.most_common()),
+        "evidence_tiers": dict(evidence_tiers),
+        "observation_interpretation_tiers": dict(element_tiers),
+        "zero_alignment_pairs": zero_alignment_pairs,
+        "repair_attempts": sum(1 for m in metas if m["repair_attempts"]),
+        "latency_s": {
+            "mean": round(statistics.fmean(latencies), 1) if latencies else None,
+            "median": round(statistics.median(latencies), 1) if latencies else None,
+            "max": max(latencies) if latencies else None,
+        },
+    }
+    return summary
 
 
 def upsert_chain(chain: ThoughtChain, out_path: Path) -> int:

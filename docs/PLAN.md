@@ -79,16 +79,25 @@ Steps:
       (precision 0.32, over-cites); theme semantically equivalent; title_link exact. Evidence tiers forced
       author_documented by backfill (SPEC §3.5). DECISION: thinking-off for step 6 (PROGRESS 2026-12-06 (5)).
       +36 tests → 123 pass; live pair-01 test green under BYLINE_LIVE=1.
-- [ ] 6. Corpus extraction run: all non-holdout pairs → `data/derived/thought_chains.jsonl` + failures file
+- [x] 6. Corpus extraction run: all non-holdout pairs → `data/derived/thought_chains.jsonl` + failures file
       (verify: every chain validates; zero holdout pairs present; spot-check 3 pairs vs manual reading;
       report operation distribution + tier counts + mean latency)
+      — 2026-12-06: done; `run_corpus_extract` resumable batch (`byline extract-chain --all`), thinking off,
+      few-shot exemplar = pair-01 gold chain. 49 chains (+ pair 01 zero-shot kept); 49/49 re-validate;
+      0 holdout ids; ops: narrative_synthesis 26, theme_extraction 13, selective_compression 6,
+      tension_identification/contextual_framing/pattern_recognition 1; obs/interp tiers 100 author_documented
+      / 247 model_inferred; mean latency 23.6s; 7 repair rounds; spot-checks 42/85/05 match manual reading.
+      Pair 60 failed (`evidence: []` twice) → root-caused as corpus mispairing → removed from corpus and
+      `data/raw/` (user-approved; DECISIONS 2026-12-06 pair-60); derived artifacts regenerated (57 pairs).
+      Evidence-text audit: 984/984 spans match segments.jsonl exactly (pair-aware key).
 - [ ] 7. Calibration sheet (step 11 prep): `outputs/review-phase2-calibration.md` for ~10 stratified pairs
       (incl. pair 01) with per-element checkboxes + agreement rubric (verify: sheet renders, every chain element
       reviewable; agreement computable after user verdicts)
 - [ ] 8. Full check + closeout: `uv run ruff check . && uv run pytest -q`, update PLAN/PROGRESS
       (verify: clean)
 
-Done when: all steps ticked; ruff + pytest pass; `data/derived/alignments.jsonl` covers 58 pairs;
+Done when: all steps ticked; ruff + pytest pass; `data/derived/alignments.jsonl` covers 57 pairs
+(pair 60 removed 2026-12-06, mispaired);
 `data/derived/thought_chains.jsonl` covers all non-holdout pairs with 100% schema validation (failures listed);
 `author_documented` vs `model_inferred` counts reported and separated; calibration sheet generated;
 holdout pairs appear in **no** chain artifact; corpus untouched; work left uncommitted for user review.

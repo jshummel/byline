@@ -30,4 +30,6 @@ def test_corpus_present_and_readonly_contract():
     # Phase 0 depends on the corpus; fail loudly if it moved.
     assert CORPUS.is_dir(), f"corpus missing at {CORPUS}"
     files = sorted(CORPUS.glob("*.txt"))
-    assert len(files) == 116, f"expected 116 corpus files, found {len(files)}"
+    # 57 pairs (114 files) since 2026-12-06: pair 60 removed as mispaired bad data
+    # (Circle Theatre notes vs Latinx-theater article), user-approved.
+    assert len(files) == 114, f"expected 114 corpus files, found {len(files)}"

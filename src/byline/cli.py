@@ -57,7 +57,9 @@ def llm_ping() -> None:
 
 @app.command("extract-chain")
 def extract_chain_cmd(
-    pair: Annotated[str, typer.Option("--pair", help="Pair id to extract (e.g. 01).")],
+    pair: Annotated[
+        str | None, typer.Option("--pair", help="Pair id to extract (e.g. 01).")
+    ] = None,
     segments: Annotated[Path, typer.Option(help="segments.jsonl.")] = Path(
         "data/derived/segments.jsonl"
     ),
@@ -90,8 +92,23 @@ def extract_chain_cmd(
     show_prompt: Annotated[
         bool, typer.Option("--show-prompt", help="Print the full prompt (with dry-run).")
     ] = False,
+    all_pairs: Annotated[
+        bool,
+        typer.Option(
+            "--all",
+            help="Extract every non-holdout pair in the manifest (Phase 2 step 6; resumable).",
+        ),
+    ] = False,
+    force: Annotated[
+        bool,
+        typer.Option("--force", help="With --all: re-extract pairs already in the output file."),
+    ] = False,
+    failures: Annotated[
+        Path,
+        typer.Option(help="With --all: JSONL of per-pair failures (never silently dropped)."),
+    ] = Path("data/derived/extraction_failures.jsonl"),
 ) -> None:
-    """Phase 2: extract one pair's thought chain via the LLM (docs/PLAN.md step 5+)."""
+    """Phase 2: extract thought chain(s) via the LLM (docs/PLAN.md step 5+6)."""
     from byline.editorial.extract import (
         ExtractionError,
         HoldoutPairError,
@@ -99,8 +116,63 @@ def extract_chain_cmd(
         extract_chain,
         load_pair_alignments,
         load_spans,
+        run_corpus_extract,
         upsert_chain,
     )
+
+    if all_pairs and pair is not None:
+        raise typer.BadParameter("use either --pair or --all, not both")
+    if pair is None and not all_pairs:
+        raise typer.BadParameter("pass --pair <id> or --all")
+
+    if all_pairs:
+        if dry_run:
+            from byline.editorial.extract import (
+                load_done_pairs,
+                load_holdout_pairs,
+                load_manifest_pair_ids,
+            )
+
+            ids = load_manifest_pair_ids(manifest)
+            holdout = load_holdout_pairs(Path("configs/holdout.json"))
+            done = load_done_pairs(out)
+            pending = [p for p in ids if p not in holdout and p not in done]
+            typer.echo(
+                f"--all dry-run: {len(ids)} pairs in manifest, {len(holdout)} holdout, "
+                f"{len(done)} done, {len(pending)} pending: {pending}"
+            )
+            return
+        summary = run_corpus_extract(
+            segments=segments,
+            alignments_path=alignments,
+            manifest_path=manifest,
+            taxonomy_path=taxonomy,
+            out_path=out,
+            failures_path=failures,
+            thinking=thinking,
+            max_tokens=max_tokens,
+            few_shot=few_shot,
+            force=force,
+            progress=lambda line: typer.echo(line),
+        )
+        typer.echo(
+            f"extracted={summary['n_extracted']} "
+            f"skipped_done={len(summary['skipped_done'])} "
+            f"skipped_holdout={len(summary['skipped_holdout'])} "
+            f"failures={len(summary['failures'])}"
+        )
+        typer.echo(f"operations: {summary['operations']}")
+        typer.echo(f"evidence tiers: {summary['evidence_tiers']}")
+        typer.echo(
+            f"observation/interpretation tiers: {summary['observation_interpretation_tiers']}"
+        )
+        typer.echo(f"latency_s: {summary['latency_s']}")
+        typer.echo(f"repair rounds: {summary['repair_attempts']}")
+        typer.echo(f"zero-alignment pairs: {summary['zero_alignment_pairs']}")
+        if summary["failures"]:
+            typer.echo(f"failures written -> {failures}", err=True)
+            raise typer.Exit(code=1)
+        return
 
     if dry_run:
         prompt = build_prompt(

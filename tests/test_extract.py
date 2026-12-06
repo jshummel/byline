@@ -386,3 +386,178 @@ def test_live_pair01_matches_gold():
     assert chain.operation == gold["operation"]  # theme_extraction
     assert "faith" in chain.central_theme.lower()
     assert meta["latency_s"] < 120
+
+
+def _stub_chain(pair: str) -> ThoughtChain:
+    chain = postprocess(
+        VALID_RAW,
+        pair="01",
+        pair_row=PAIR_ROW,
+        spans=SPANS,
+        alignments=ALIGNMENTS,
+        valid_operations=OPS,
+    )
+    chain.pair_id = pair
+    return chain
+
+
+def _stub_meta(pair: str) -> dict:
+    return {
+        "pair_id": pair,
+        "latency_s": 1.0,
+        "first_call_latency_s": 0.5,
+        "n_evidence": 1,
+        "n_alignments_in_chain": 1,
+        "repair_attempts": False,
+    }
+
+
+def _corpus_manifest(tmp_path: Path, pair_ids: list[str]) -> Path:
+    man = tmp_path / "manifest_all.jsonl"
+    man.write_text("".join(json.dumps({"pair_id": p}) + "\n" for p in pair_ids))
+    return man
+
+
+class TestRunCorpus:
+    """Batch runner (Phase 2 step 6) — extract_chain is stubbed; no LLM needed."""
+
+    def _paths(self, tmp_path: Path) -> dict[str, Path]:
+        return {
+            "out": tmp_path / "chains.jsonl",
+            "failures": tmp_path / "failures.jsonl",
+        }
+
+    def test_extracts_all_non_holdout_pairs(self, corpus, tmp_path, monkeypatch):
+        import byline.editorial.extract as mod
+
+        man = _corpus_manifest(tmp_path, ["01", "42", "06"])
+        seen: list[str] = []
+
+        def stub(pair, **kw):
+            seen.append(pair)
+            return _stub_chain(pair), _stub_meta(pair)
+
+        monkeypatch.setattr(mod, "extract_chain", stub)
+        paths = self._paths(tmp_path)
+        summary = mod.run_corpus_extract(
+            manifest_path=man,
+            holdout_path=corpus["holdout"],
+            out_path=paths["out"],
+            failures_path=paths["failures"],
+        )
+        assert seen == ["01", "42"]  # holdout 06 never extracted
+        assert summary["extracted"] == ["01", "42"]
+        assert summary["skipped_holdout"] == ["06"]
+        assert summary["failures"] == []
+        assert summary["operations"] == {"theme_extraction": 2}
+        done = mod.load_done_pairs(paths["out"])
+        assert done == {"01", "42"} and "06" not in done
+
+    def test_resume_skips_already_extracted(self, corpus, tmp_path, monkeypatch):
+        import byline.editorial.extract as mod
+
+        paths = self._paths(tmp_path)
+        upsert_chain(_stub_chain("01"), paths["out"])
+        man = _corpus_manifest(tmp_path, ["01", "42"])
+
+        def stub(pair, **kw):
+            return _stub_chain(pair), _stub_meta(pair)
+
+        monkeypatch.setattr(mod, "extract_chain", stub)
+        summary = mod.run_corpus_extract(
+            manifest_path=man,
+            holdout_path=corpus["holdout"],
+            out_path=paths["out"],
+            failures_path=paths["failures"],
+        )
+        assert summary["skipped_done"] == ["01"]
+        assert summary["extracted"] == ["42"]
+
+    def test_force_reextracts_existing(self, corpus, tmp_path, monkeypatch):
+        import byline.editorial.extract as mod
+
+        paths = self._paths(tmp_path)
+        upsert_chain(_stub_chain("01"), paths["out"])
+        man = _corpus_manifest(tmp_path, ["01"])
+        monkeypatch.setattr(
+            mod, "extract_chain", lambda pair, **kw: (_stub_chain(pair), _stub_meta(pair))
+        )
+        summary = mod.run_corpus_extract(
+            manifest_path=man,
+            holdout_path=corpus["holdout"],
+            out_path=paths["out"],
+            failures_path=paths["failures"],
+            force=True,
+        )
+        assert summary["skipped_done"] == []
+        assert summary["extracted"] == ["01"]
+
+    @pytest.mark.parametrize(
+        ("message", "kind"),
+        [
+            ("pair 42: validation failed after 2 attempt(s): ...", "validation_failed"),
+            ("pair 42: model reply was not JSON", "non_json_reply"),
+            ("pair 42: repair reply was not JSON", "non_json_reply"),
+        ],
+    )
+    def test_failures_recorded_with_kind_and_run_continues(
+        self, corpus, tmp_path, monkeypatch, message, kind
+    ):
+        import byline.editorial.extract as mod
+
+        man = _corpus_manifest(tmp_path, ["01", "42"])
+        paths = self._paths(tmp_path)
+
+        def stub(pair, **kw):
+            if pair == "42":
+                raise mod.ExtractionError(message, raw='{"broken": ')
+            return _stub_chain(pair), _stub_meta(pair)
+
+        monkeypatch.setattr(mod, "extract_chain", stub)
+        summary = mod.run_corpus_extract(
+            manifest_path=man,
+            holdout_path=corpus["holdout"],
+            out_path=paths["out"],
+            failures_path=paths["failures"],
+        )
+        assert summary["extracted"] == ["01"]  # run survived the failure
+        assert len(summary["failures"]) == 1
+        entry = summary["failures"][0]
+        assert entry["pair_id"] == "42" and entry["kind"] == kind
+        on_disk = [json.loads(line) for line in paths["failures"].read_text().splitlines()]
+        assert on_disk == summary["failures"]
+
+    def test_unexpected_exception_is_recorded_not_raised(self, corpus, tmp_path, monkeypatch):
+        import byline.editorial.extract as mod
+
+        man = _corpus_manifest(tmp_path, ["42"])
+        paths = self._paths(tmp_path)
+
+        def stub(pair, **kw):
+            raise ValueError("boom")
+
+        monkeypatch.setattr(mod, "extract_chain", stub)
+        summary = mod.run_corpus_extract(
+            manifest_path=man,
+            holdout_path=corpus["holdout"],
+            out_path=paths["out"],
+            failures_path=paths["failures"],
+        )
+        assert summary["failures"][0]["kind"] == "unexpected:ValueError"
+
+    def test_holdout_contamination_in_output_raises(self, corpus, tmp_path, monkeypatch):
+        import byline.editorial.extract as mod
+
+        paths = self._paths(tmp_path)
+        upsert_chain(_stub_chain("06"), paths["out"])  # planted violation
+        man = _corpus_manifest(tmp_path, ["42"])
+        monkeypatch.setattr(
+            mod, "extract_chain", lambda pair, **kw: (_stub_chain(pair), _stub_meta(pair))
+        )
+        with pytest.raises(RuntimeError, match="holdout"):
+            mod.run_corpus_extract(
+                manifest_path=man,
+                holdout_path=corpus["holdout"],
+                out_path=paths["out"],
+                failures_path=paths["failures"],
+            )

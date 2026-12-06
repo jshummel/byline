@@ -120,7 +120,7 @@ def test_all_pairs_have_both_sides_and_unique_span_ids():
     for s in spans:
         by_pair.setdefault(s.pair_id, set()).add(s.span_id)
         assert s.span_id in f"ex_{s.start_line:03d}" or s.span_id in f"pass_{s.start_line:03d}"
-    assert len(by_pair) == 58
+    assert len(by_pair) == 57  # pair 60 removed 2026-12-06 (mispaired, user-approved)
     for pid, ss in by_pair.items():
         pair_spans = [s for s in spans if s.pair_id == pid]
         assert any(s.side == "interview" for s in pair_spans), pid

@@ -120,7 +120,7 @@ def test_real_profiles_load_all_layers():
     layers = {p["layer"] for p in profiles}
     assert layers == {"lexical", "syntactic"}
     pairs = {p["pair_id"] for p in profiles}
-    assert len(pairs) == 58
+    assert len(pairs) == 57  # pair 60 removed 2026-12-06 (mispaired, user-approved)
 
 
 @needs_profiles

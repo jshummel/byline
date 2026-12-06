@@ -102,3 +102,4 @@
 - State: step 5 ticked. Uncommitted for user review.
 - Next: Phase 1 step 6 — `build-vectors` (hashed POS-ngram + signature-gram bags → numpy matrices + id maps in `data/indices/`).
 - Open questions: should segments.jsonl also mark these 3 lede-as-title spans (schema change → regenerate segments + db)? Ask user before doing it.
+- Addendum (15): user requested commit+push; committed 2ee29be and pushed to master at their explicit direction (step-5 work + lede guard).

@@ -74,9 +74,14 @@ Steps:
       D 8.7k est. tokens, zero holdout leakage.
       (verify: synthetic-store unit tests; real-data smoke — pair 06 interview →
       4 contexts, all retrieved ids non-holdout, B⊃A ⊂ C ⊂ D section nesting.)
-- [ ] 3. `prompts/` base + addenda + `generate/prompts.py` assembly.
+- [x] 3. `prompts/` base + addenda + `generate/prompts.py` assembly. — DONE
+      2026-12-06: base.md + condition_{b,c,d}.md (cumulative addenda); 
+      `build_prompt(sections, condition)` -> `PromptBundle` (messages, section_names,
+      token estimate, sha256 for manifests); section/condition mismatch raises.
       (verify: snapshot test — condition prompts contain exactly the expected
-      sections, cumulative ordering, base identical across conditions.)
+      sections, cumulative ordering, base identical across conditions.) — 15 tests
+      green; real pair-06 smoke: A 5.2k / B 7.4k / C 9.2k / D 9.7k est. tokens,
+      prefix property + base identity hold on real data.
 - [ ] 4. `generate/run.py` + `byline generate --pair --conditions --dry-run`
       (manifest: prompt hash, token estimate, latency, retrieved ids; `--skip-done`).
       (verify: mocked-LLM end-to-end test writes article+manifest per condition.)

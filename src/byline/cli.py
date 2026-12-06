@@ -565,6 +565,15 @@ def narrative_cmd(
         bool, typer.Option("--thinking", help="Keep model thinking on (default: off).")
     ] = False,
     max_tokens: Annotated[int, typer.Option(help="Completion token budget.")] = 4096,
+    all_: Annotated[
+        bool, typer.Option("--all", help="Run every non-holdout pair (resumable).")
+    ] = False,
+    force: Annotated[
+        bool, typer.Option("--force", help="With --all: re-analyze pairs already done.")
+    ] = False,
+    failures: Annotated[Path, typer.Option(help="Failures JSONL (written by --all runs).")] = Path(
+        "data/derived/narrative_failures.jsonl"
+    ),
     dry_run: Annotated[
         bool, typer.Option("--dry-run", help="Build the prompt; print stats; call nothing.")
     ] = False,
@@ -579,13 +588,57 @@ def narrative_cmd(
         analyze_narrative,
         build_prompt,
         load_paragraph_span_rows,
+        run_corpus_narrative,
         upsert_record,
     )
     from byline.narrative.metrics import compute_metrics
     from byline.narrative.schema import load_template_names
 
+    if all_:
+        if pair is not None:
+            raise typer.BadParameter("--all and --pair are mutually exclusive")
+        if dry_run:
+            from byline.editorial.extract import load_holdout_pairs, load_manifest_pair_ids
+            from byline.narrative.analyze import load_done_pairs as load_done_narrative
+
+            ids = load_manifest_pair_ids(manifest)
+            holdout = load_holdout_pairs(Path("configs/holdout.json"))
+            done = load_done_narrative(out)
+            pending = [p for p in ids if p not in holdout and p not in done]
+            typer.echo(
+                f"manifest={len(ids)} holdout={len(holdout & set(ids))} "
+                f"done={len(done & set(ids))} pending={len(pending)}"
+            )
+            return
+        summary = run_corpus_narrative(
+            segments=segments,
+            parse_dir=parse_dir,
+            manifest_path=manifest,
+            templates_path=templates,
+            out_path=out,
+            failures_path=failures,
+            thinking=thinking,
+            max_tokens=max_tokens,
+            force=force,
+            progress=lambda line: typer.echo(line),
+        )
+        typer.echo(
+            f"analyzed={summary['n_analyzed']} skipped_done={len(summary['skipped_done'])} "
+            f"skipped_holdout={len(summary['skipped_holdout'])} "
+            f"failures={len(summary['failures'])}"
+        )
+        typer.echo(f"templates: {summary['templates']}")
+        typer.echo(f"resolutions: {summary['resolutions']}")
+        typer.echo(
+            f"latency_s: {summary['latency_s']} repair_attempts={summary['repair_attempts']}"
+        )
+        if summary["failures"]:
+            typer.echo(f"see {failures}", err=True)
+            raise typer.Exit(code=1)
+        return
+
     if pair is None:
-        raise typer.BadParameter("pass --pair <id> (--all arrives with step 5)")
+        raise typer.BadParameter("pass --pair <id> or --all")
 
     if dry_run:
         computed = compute_metrics(pair, segments_path=segments, parse_dir=parse_dir)

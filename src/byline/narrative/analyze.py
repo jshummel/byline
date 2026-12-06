@@ -21,14 +21,23 @@ from __future__ import annotations
 import json
 import re
 import time
+from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
+from statistics import fmean, median
 from typing import Any
 
 from pydantic import ValidationError
 
 from byline.common.config import Settings
 from byline.common.llm import LLMResponseError, chat_json, get_client
-from byline.editorial.extract import HoldoutPairError, load_holdout_pairs, load_manifest_row
+from byline.editorial.extract import (
+    HoldoutPairError,
+    _failure_entry,
+    load_holdout_pairs,
+    load_manifest_pair_ids,
+    load_manifest_row,
+)
 from byline.narrative.metrics import article_paragraph_spans, compute_metrics
 from byline.narrative.schema import (
     NarrativeRecord,
@@ -325,6 +334,138 @@ def analyze_narrative(
         "repair_attempts": len(problems) > 0,
     }
     return record, meta
+
+
+def load_done_pairs(out_path: Path) -> set[str]:
+    """Pair ids already present in narrative.jsonl (resumability)."""
+    done: set[str] = set()
+    out_path = Path(out_path)
+    if out_path.exists():
+        with out_path.open(encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    done.add(json.loads(line)["pair_id"])
+    return done
+
+
+def run_corpus_narrative(
+    *,
+    segments: Path = Path("data/derived/segments.jsonl"),
+    parse_dir: Path = Path("data/derived/parse"),
+    manifest_path: Path = Path("data/derived/manifest.jsonl"),
+    templates_path: Path = Path("configs/narrative_templates.json"),
+    holdout_path: Path = Path("configs/holdout.json"),
+    out_path: Path = Path("data/derived/narrative/narrative.jsonl"),
+    failures_path: Path = Path("data/derived/narrative_failures.jsonl"),
+    thinking: bool = False,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+    temperature: float = DEFAULT_TEMPERATURE,
+    repair_retries: int = 1,
+    force: bool = False,
+    settings: Settings | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Analyze every non-holdout pair in the manifest (docs/PLAN.md Phase 3 step 5).
+
+    Resumable: pairs already in `out_path` are skipped unless `force`. Failures never
+    stop the run — each is appended to `failures_path` (rewritten at run start) and
+    retried on the next run. A final audit raises if any holdout pair appears in the
+    output (Phase 5 hard rule).
+    """
+    note = progress or (lambda _line: None)
+    pair_ids = load_manifest_pair_ids(manifest_path)
+    holdout = load_holdout_pairs(holdout_path)
+    done = set() if force else load_done_pairs(out_path)
+
+    failures: list[dict[str, Any]] = []
+    Path(failures_path).write_text("", encoding="utf-8")  # reflect THIS run's attempts
+
+    def flush_failures() -> None:
+        Path(failures_path).write_text(
+            "".join(json.dumps(f, ensure_ascii=False) + "\n" for f in failures),
+            encoding="utf-8",
+        )
+
+    analyzed: list[str] = []
+    skipped_done: list[str] = []
+    skipped_holdout: list[str] = []
+    metas: list[dict[str, Any]] = []
+    templates: Counter = Counter()
+    resolutions: Counter = Counter()
+    tier_counter: Counter = Counter()
+
+    for pair in pair_ids:
+        if pair in holdout:
+            skipped_holdout.append(pair)
+            note(f"pair {pair}: SKIP holdout")
+            continue
+        if pair in done:
+            skipped_done.append(pair)
+            note(f"pair {pair}: SKIP already analyzed")
+            continue
+        try:
+            record, meta = analyze_narrative(
+                pair,
+                segments=segments,
+                parse_dir=parse_dir,
+                manifest_path=manifest_path,
+                templates_path=templates_path,
+                holdout_path=holdout_path,
+                thinking=thinking,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                repair_retries=repair_retries,
+                settings=settings,
+            )
+        except NarrativeAnalysisError as e:
+            kind = "non_json_reply" if "not JSON" in str(e) else "validation_failed"
+            failures.append(_failure_entry(pair, kind, str(e), e.raw))
+            flush_failures()
+            note(f"pair {pair}: FAILED ({kind})")
+            continue
+        except Exception as e:  # noqa: BLE001 — a run must survive any single-pair bug
+            failures.append(_failure_entry(pair, f"unexpected:{type(e).__name__}", str(e), None))
+            flush_failures()
+            note(f"pair {pair}: FAILED (unexpected:{type(e).__name__})")
+            continue
+        upsert_record(record, out_path)
+        analyzed.append(pair)
+        metas.append(meta)
+        templates[record.template.name] += 1
+        resolutions[record.resolution] += 1
+        tier_counter[record.template.tier] += 1
+        note(
+            f"pair {pair}: template={record.template.name!r} "
+            f"paragraphs={meta['n_paragraphs']} latency={meta['latency_s']}s"
+            + (" repair" if meta["repair_attempts"] else "")
+        )
+
+    # Final holdout audit — a holdout pair in the output is a hard-rule violation.
+    contaminated = load_done_pairs(out_path) & holdout
+    if contaminated:
+        raise RuntimeError(
+            f"holdout pairs {sorted(contaminated)} present in {out_path} — "
+            "Phase 5 hard rule violated; remove them before proceeding"
+        )
+
+    latencies = [m["latency_s"] for m in metas]
+    return {
+        "analyzed": analyzed,
+        "n_analyzed": len(analyzed),
+        "skipped_done": skipped_done,
+        "skipped_holdout": skipped_holdout,
+        "failures": failures,
+        "templates": dict(templates.most_common()),
+        "resolutions": dict(resolutions.most_common()),
+        "template_tiers": dict(tier_counter),
+        "repair_attempts": sum(1 for m in metas if m["repair_attempts"]),
+        "latency_s": {
+            "mean": round(fmean(latencies), 1) if latencies else None,
+            "median": round(median(latencies), 1) if latencies else None,
+            "max": max(latencies) if latencies else None,
+        },
+    }
 
 
 def upsert_record(record: NarrativeRecord, out_path: Path) -> int:

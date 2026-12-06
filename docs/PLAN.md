@@ -78,9 +78,20 @@ Steps:
       the gold JSON's `narrative_structure.template` = observation → evidence → interpretation →
       conclusion; the plan text's "anecdote/…→climax" sketch was the free-text mapping, not the
       gold template name; BYLINE_LIVE=1 test green).
-- [ ] 5. Corpus run: `byline narrative --all` over 49 non-holdout pairs, resumable + failures file
+- [x] 5. Corpus run: `byline narrative --all` over 49 non-holdout pairs, resumable + failures file
       (verify: 49/49 validate; 0 holdout ids; 49/49 article spans exist; operation-distribution and
       tier counts printed; spot-check 3 more pairs vs manual reading).
+      — 2026-12-06: done; `run_corpus_narrative` (resumable, per-pair error isolation, holdout audit,
+      failures file) + `narrative --all/--force/--dry-run` CLI + 8 mocked tests. Run: 48 analyzed +
+      pair 01 existing = **49/49 records, 0 failures, 0 repair rounds**, mean latency 3.8s. Audit:
+      all 49 re-validate via `validate_record` (paragraph-only span set — title/byline spans carry no
+      role by design; a first audit keyed on all article-side spans was wrong), 0 holdout ids, full
+      non-holdout coverage, 0 dangling span ids. Templates: observation 24 / anecdote 18 / question 5 /
+      problem 2 (49% dominant — under the 60% risk-11.3 threshold; `no_template`/`other_proposed` unused;
+      pilot's `initial_belief` template got 0 picks and pair 46 drifted to anecdote). Openings: statement
+      46 / question 3. Conclusions: statement_close 37 / quoted_close 12. Spot-checks 43/45/41 match
+      manual reading (43 question-driven profile; 45 "not the end of live performances" → resolved;
+      41 anecdote arc). Corpus untouched.
 - [ ] 6. `byline narrative-report` → `outputs/narrative-template-report.md`: template distribution,
       opening/conclusion strategy breakdown, pacing medians, dominant-template warning, RQ4 notes
       (verify: report renders; every record accounted for; holdout absence stated in report).

@@ -106,15 +106,24 @@ Steps:
       23 fixture tests; pilot run: 0 unsupported quotes, prov OK ×4, D
       lowest-fidelity sentence = known round-4 residue (convergent validity).
       File is `src/byline/eval/auto_metrics.py`, tests `tests/test_auto_metrics.py`.
-- [ ] 7. `byline eval-packets` — render `outputs/eval/<pair>.md`: A–D side by
-      side + reference article + §12 rubric checklist.
-      (verify: packet renders for pilot pair; user review format agreed.)
-- [ ] 8. Full ladder run: 8 pairs × 4 conditions on 1234; auto metrics on all.
-      (verify: 32 outputs + manifests + metrics table; failures logged not
-      silently retried.)
-- [ ] 9. Full check + closeout. (verify: `uv run ruff check . && uv run ruff
-      format --check . && uv run pytest -q`; update PLAN/PROGRESS/LESSONS;
-      corpus untouched.)
+- [x] 7. `byline eval-packets` — render `outputs/eval/<pair>.md`: A–D side by
+      side + reference article + §12 rubric checklist. — DONE 2026-12-06:
+      `src/byline/eval/packets.py` + `byline eval-packets --pair NN | --all
+      --conditions` → packet with auto-metrics table (if metrics.json exists),
+      source interview, reference article, per-condition article + manifest
+      snapshot + §12 human rubric (5 criteria + fidelity flag, 24 checkboxes),
+      overall ranking questions. 11 fixture tests. Pilot 06 rendered; all 8
+      pairs rendered. **User format review pending with the human-eval pass.**
+- [x] 8. Full ladder run: 8 pairs × 4 conditions on 1234; auto metrics on all.
+      — DONE 2026-12-06: 28 units generated (06 skipped as done) + 4 pilot =
+      32/32, **0 failures** (`outputs/generation_failures.jsonl` empty),
+      29,706 completion tokens, mean latency 11.9s. Auto metrics on all 8
+      pairs; aggregate table `outputs/eval/metrics_table.md`. Notable: pair
+      28/A 11/11 unsupported quotes (fidelity 0.045); 59/B 4 unsupported;
+      33/D, 59/A 1 each. Aggregate unsupported: A 12 / B 4 / C 0 / D 1.
+- [x] 9. Full check + closeout. — DONE 2026-12-06: `ruff check` ✓,
+      `ruff format --check` ✓, pytest **399 passed / 6 skipped**. PLAN/PROGRESS/
+      LESSONS updated; corpus untouched; work left uncommitted (rule 9).
 
 Done when: comparable A–D outputs exist for all 8 held-out interviews with
 provenance manifests; automated metrics table produced; human-eval packets

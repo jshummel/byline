@@ -1309,5 +1309,66 @@ def eval_metrics_cmd(
                     typer.echo(f"    provenance: {c['check']} failed {c['detail']}", err=True)
 
 
+@app.command("eval-packets")
+def eval_packets_cmd(
+    pair: Annotated[
+        str | None, typer.Option("--pair", help="Holdout pair id to render (e.g. 06).")
+    ] = None,
+    all_pairs: Annotated[
+        bool,
+        typer.Option("--all", help="Every holdout pair with complete A–D generation outputs."),
+    ] = False,
+    conditions: Annotated[
+        str, typer.Option("--conditions", help="Comma-separated conditions (A,B,C,D).")
+    ] = "A,B,C,D",
+    gen_dir: Annotated[Path, typer.Option("--gen-dir", help="Generation output root.")] = Path(
+        "outputs/generation"
+    ),
+    eval_dir: Annotated[Path, typer.Option("--eval-dir", help="Packet output root.")] = Path(
+        "outputs/eval"
+    ),
+) -> None:
+    """Phase 5 step 7: human-eval packets (SPEC §12 rubric) per pair."""
+    from byline.eval.packets import PacketError, has_full_generation, run_packet
+    from byline.generate.run import ALL_CONDITIONS
+
+    conds = tuple(c.strip().upper() for c in conditions.split(",") if c.strip())
+    bad = [c for c in conds if c not in ALL_CONDITIONS]
+    if not conds or bad:
+        raise typer.BadParameter(
+            f"--conditions must be a comma list of {list(ALL_CONDITIONS)} (got {conditions!r})"
+        )
+
+    if pair is not None and all_pairs:
+        raise typer.BadParameter("--all and --pair are mutually exclusive")
+
+    if all_pairs:
+        from byline.editorial.extract import load_holdout_pairs
+
+        ids = sorted(load_holdout_pairs(Path("configs/holdout.json")))
+        rendered, skipped = [], []
+        for pid in ids:
+            if not has_full_generation(gen_dir, pid, conds):
+                skipped.append(pid)
+                continue
+            path = run_packet(pid, gen_dir=gen_dir, eval_dir=eval_dir, conditions=conds)
+            rendered.append(str(path))
+        typer.echo(f"rendered={len(rendered)} skipped_incomplete={len(skipped)}")
+        for line in rendered:
+            typer.echo(f"  -> {line}")
+        if skipped:
+            typer.echo(f"skipped (incomplete generation): {', '.join(skipped)}")
+        return
+
+    if pair is None:
+        raise typer.BadParameter("pass --pair NN or --all")
+    try:
+        path = run_packet(pair, gen_dir=gen_dir, eval_dir=eval_dir, conditions=conds)
+    except PacketError as e:
+        typer.echo(f"FAILED: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    typer.echo(f"pair {pair}: packet -> {path}")
+
+
 if __name__ == "__main__":
     app()

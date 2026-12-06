@@ -43,8 +43,11 @@ Steps:
       "Metaphor: literal" title detected where present)
 - [x] 4. `style/syntactic.py` + tests on pair 01 (verify: quote-integration idioms surface actual attributions
       from pair 01's article; sentence-length stats plausible)
-- [ ] 5. Corpus-wide run: profiles for all 58 articles (+ interview shorthand docs) (verify: 58 profile JSONs;
-      spot-check 3 pairs against manual reading)
+- [x] 5. Corpus-wide run: profiles for all 58 articles (+ interview shorthand docs) (verify: 58 profile JSONs;
+      spot-check 3 pairs against manual reading) — 2026-12-05: 116 article + 116 interview profiles (232);
+      pairs 01/42/85 hand-checked. Bug found+fixed: pairs 30/84/85 have no title line (lede is first line),
+      segmenter labeled it a title span; `_title_pattern` now guards >200-char candidates as `no_title` +
+      `suspected_lede: true` (real headlines run ≤117 chars in this corpus).
 - [ ] 6. `build-vectors`: hashed POS-ngram bags + signature-gram bags → numpy matrices + id maps in
       `data/indices/` (verify: nearest-neighbor of each article by quote-integration channel returns a plausible
       same-genre article; self-similarity = 1)

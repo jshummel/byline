@@ -41,10 +41,17 @@ def _is_content(word: str) -> bool:
     return bool(_WORD_RE.match(w)) and w not in STOPWORDS
 
 
+# Real actx headlines run up to ~117 chars; a "title" this long is a lede
+# paragraph from a file with no title line (pairs 30/84/85). Guard against it.
+_MAX_TITLE_LEN = 200
+
+
 def _title_pattern(title: str | None) -> dict:
     """The a+c 'Metaphor: literal' convention: colon splits figurative | literal."""
     if not title:
         return {"title": None, "convention": "no_title"}
+    if len(title) > _MAX_TITLE_LEN:
+        return {"title": None, "convention": "no_title", "suspected_lede": True}
     if ":" in title:
         metaphor, literal = title.split(":", 1)
         return {

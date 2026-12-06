@@ -118,6 +118,18 @@ def test_title_pattern_metaphor_colon_literal():
     assert tp["literal_part"] == "Holy treasures make the pilgrimage"
 
 
+def test_title_pattern_lede_guard():
+    """A 'title' that is really a lede paragraph (no title line in the file) is rejected."""
+    recs = [rec(0, [tok("Title", "title", "NOUN")])]
+    lede = "The hot-button issue of casting has recently received a lot of ink. " * 8
+    assert len(lede) > 200
+    p = build_lexical_profile(recs, pair_id="85", side="article", source="x.txt", title=lede)
+    tp = p["title_pattern"]
+    assert tp["convention"] == "no_title"
+    assert tp["title"] is None
+    assert tp["suspected_lede"] is True
+
+
 def test_title_pattern_flat_and_missing():
     recs = [rec(0, [tok("Title", "title", "NOUN")])]
     p = build_lexical_profile(

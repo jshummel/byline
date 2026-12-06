@@ -94,3 +94,11 @@
 - State: step 4 ticked. Uncommitted for user review (plus earlier steps 1–3 uncommitted).
 - Next: Phase 1 step 5 — corpus-wide run (all 58 pairs, both layers; verify 58 article profiles + spot-check 3 pairs).
 - Open questions: none new.
+
+## 2026-12-05 (15)
+- Done: Phase 1 step 5 — corpus-wide style profiles. `byline style-profile` (all pairs) → 232 profiles in `data/derived/style/` (116 article + 116 interview, both layers). Spot-checked pairs 01/42/85 against manual reading: 01 matched step-4 findings; 85 (casting piece) passive 0.30 confirmed by "is discussed / was directed / was inspired / was based"; 42 (Teatro Dallas) passive 0.025 confirmed (only "was distorted"). Corpus-wide medians: TTR 0.731, passive 0.148, 8 quoted sentences, mean 28.7 tokens/sentence.
+- Bug found by spot-check + fixed: pairs 30/84/85 article files have NO title line (lede is first line); segments labeled the lede a title span, so pair 84 got a bogus `metaphor_colon_literal` from a 431-char lede. Fix in `style/lexical.py`: `_title_pattern` rejects >200-char candidates → `no_title` + `suspected_lede: true` (real headlines ≤117 chars here; clean gap). +1 regression test. Segmenter itself untouched (schema change would need regeneration — flagged for later if titles ever matter there).
+- Verified: 55 tests pass (1 new); ruff check+format clean; corpus untouched; profiles regenerated corpus-wide with the guard.
+- State: step 5 ticked. Uncommitted for user review.
+- Next: Phase 1 step 6 — `build-vectors` (hashed POS-ngram + signature-gram bags → numpy matrices + id maps in `data/indices/`).
+- Open questions: should segments.jsonl also mark these 3 lede-as-title spans (schema change → regenerate segments + db)? Ask user before doing it.

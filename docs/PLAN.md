@@ -72,11 +72,12 @@ Steps:
       conclusion (01/42/84/05), 46 → initial_belief→contradiction→realization→broader_insight.
       80% single-template concentration = early risk-11.3 signal (recorded in config `pilot_findings`).
       All exemplars exist pair-matched + human-read; acceptance checks scripted and passing.
-- [ ] 4. `narrative/analyze.py` + `byline narrative --pair 01`: LLM assigns paragraph roles +
+- [x] 4. `narrative/analyze.py` + `byline narrative --pair 01`: LLM assigns paragraph roles +
       template + qualitative attrs; deterministic metrics attached; holdout guard; repair loop
-      (verify: pair-01 record validates; template plausibly matches chain's skeleton
-      "anecdote/title → context → evidence → thematic development → climax → closing";
-      BYLINE_LIVE=1 test green).
+      (verify: pair-01 record validates; template plausibly matches chain's skeleton — done: matched
+      the gold JSON's `narrative_structure.template` = observation → evidence → interpretation →
+      conclusion; the plan text's "anecdote/…→climax" sketch was the free-text mapping, not the
+      gold template name; BYLINE_LIVE=1 test green).
 - [ ] 5. Corpus run: `byline narrative --all` over 49 non-holdout pairs, resumable + failures file
       (verify: 49/49 validate; 0 holdout ids; 49/49 article spans exist; operation-distribution and
       tier counts printed; spot-check 3 more pairs vs manual reading).

@@ -28,3 +28,4 @@
 - 2026-12-06: manifest.jsonl `interviewee`/`venue`/`exhibition` hold literal "verify" placeholders on Phase 0-flagged pairs — label pairs by article title (segments.jsonl title span), never by interviewee field.
 - 2026-12-06: LLMs render arrow-template names inconsistently (`->` vs `→`, irregular spacing around arrows) — normalize with split-on-`->` + strip before matching against config names, never plain string replace.
 - 2026-12-06: extraction can cite the same span many times (pair 05: 24 citations → 2 unique spans, ×17 on one). Dedup at render time; never mutate derived chains for this — the calibration verdict judges parsimony.
+- 2026-12-06: PLAN step-4 skeleton text ("anecdote/title → … → climax → closing") matched the gold chain's free-text `mapping`, but its `narrative_structure.template` field said observation → evidence → interpretation → conclusion — always compare against the gold JSON field, not the plan's prose.

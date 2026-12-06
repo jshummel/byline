@@ -541,5 +541,90 @@ def segment(
     typer.echo(f"wrote {n} spans -> {db_out}")
 
 
+@app.command("narrative")
+def narrative_cmd(
+    pair: Annotated[
+        str | None, typer.Option("--pair", help="Pair id to analyze (e.g. 01).")
+    ] = None,
+    segments: Annotated[Path, typer.Option(help="segments.jsonl.")] = Path(
+        "data/derived/segments.jsonl"
+    ),
+    parse_dir: Annotated[Path, typer.Option(help="Parse JSONL dir (data/derived/parse).")] = Path(
+        "data/derived/parse"
+    ),
+    manifest: Annotated[Path, typer.Option(help="manifest.jsonl.")] = Path(
+        "data/derived/manifest.jsonl"
+    ),
+    templates: Annotated[Path, typer.Option(help="Template config.")] = Path(
+        "configs/narrative_templates.json"
+    ),
+    out: Annotated[Path, typer.Option(help="Narrative records JSONL (upsert per pair).")] = Path(
+        "data/derived/narrative/narrative.jsonl"
+    ),
+    thinking: Annotated[
+        bool, typer.Option("--thinking", help="Keep model thinking on (default: off).")
+    ] = False,
+    max_tokens: Annotated[int, typer.Option(help="Completion token budget.")] = 4096,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Build the prompt; print stats; call nothing.")
+    ] = False,
+    show_prompt: Annotated[
+        bool, typer.Option("--show-prompt", help="Print the full prompt (with dry-run).")
+    ] = False,
+) -> None:
+    """Phase 3: per-article narrative record via the LLM (docs/PLAN.md step 4+)."""
+    from byline.editorial.extract import HoldoutPairError
+    from byline.narrative.analyze import (
+        NarrativeAnalysisError,
+        analyze_narrative,
+        build_prompt,
+        load_paragraph_span_rows,
+        upsert_record,
+    )
+    from byline.narrative.metrics import compute_metrics
+    from byline.narrative.schema import load_template_names
+
+    if pair is None:
+        raise typer.BadParameter("pass --pair <id> (--all arrives with step 5)")
+
+    if dry_run:
+        computed = compute_metrics(pair, segments_path=segments, parse_dir=parse_dir)
+        prompt = build_prompt(
+            computed=computed,
+            paragraph_rows=load_paragraph_span_rows(segments, pair),
+            valid_templates=load_template_names(templates),
+            article_name=pair,
+        )
+        if show_prompt:
+            typer.echo(prompt)
+        else:
+            typer.echo(f"prompt for pair {pair}: {len(prompt)} chars")
+        return
+
+    try:
+        record, meta = analyze_narrative(
+            pair,
+            segments=segments,
+            parse_dir=parse_dir,
+            manifest_path=manifest,
+            templates_path=templates,
+            thinking=thinking,
+            max_tokens=max_tokens,
+        )
+    except HoldoutPairError as e:
+        raise typer.BadParameter(str(e)) from e
+    except NarrativeAnalysisError as e:
+        typer.echo(f"FAILED: {e}", err=True)
+        raise typer.Exit(code=1) from e
+
+    n = upsert_record(record, out)
+    typer.echo(
+        f"pair {pair}: template={record.template.name!r} resolution={record.resolution} "
+        f"paragraphs={meta['n_paragraphs']} latency={meta['latency_s']}s "
+        f"thinking={meta['thinking']} repair={meta['repair_attempts']}"
+    )
+    typer.echo(f"upserted -> {out} ({n} records)")
+
+
 if __name__ == "__main__":
     app()

@@ -90,11 +90,22 @@ Steps:
       Pair 60 failed (`evidence: []` twice) → root-caused as corpus mispairing → removed from corpus and
       `data/raw/` (user-approved; DECISIONS 2026-12-06 pair-60); derived artifacts regenerated (57 pairs).
       Evidence-text audit: 984/984 spans match segments.jsonl exactly (pair-aware key).
-- [ ] 7. Calibration sheet (step 11 prep): `outputs/review-phase2-calibration.md` for ~10 stratified pairs
+- [x] 7. Calibration sheet (step 11 prep): `outputs/review-phase2-calibration.md` for ~10 stratified pairs
       (incl. pair 01) with per-element checkboxes + agreement rubric (verify: sheet renders, every chain element
       reviewable; agreement computable after user verdicts)
-- [ ] 8. Full check + closeout: `uv run ruff check . && uv run pytest -q`, update PLAN/PROGRESS
-      (verify: clean)
+      — 2026-12-06: done. `src/byline/editorial/calibration.py` + `byline calibration-sheet` (generate / `--score`).
+      Deterministic stratified selection by (operation × interview_format), smallest strata first, pair 01 forced:
+      01 02 04 05 09 46 54 64 82 85 (all 6 ops; 4 qa / 6 notes; 116 scored elements: op, theme, evidence
+      sufficiency as one set-level verdict, each obs/interp, narrative, title). Relationships/alignments render
+      as unscored context; headers use article titles from segments (manifest `interviewee` is a "verify"
+      placeholder for flagged pairs). `--score` computes agreement = (agree + 0.5·partial)/(verdicts);
+      unchecked elements count as unanswered (reported, exit 0); ambiguous (2+ boxes) = gap, exit 1.
+      Rendering dedups repeated citations with ×N (pair 05 cites only 2 unique spans 24 times — surfaced
+      for the user's evidence verdict, data not mutated). +18 tests → 149 pass + 2 skips; ruff clean.
+- [x] 8. Full check + closeout: `uv run ruff check . && uv run pytest -q`, update PLAN/PROGRESS
+      (verify: clean) — 2026-12-06: ruff check + format clean; 149 pass + 2 skips; corpus untouched;
+      work left uncommitted for user review. Phase 2 acceptance (measured agreement) still pending
+      user verdicts on outputs/review-phase2-calibration.md.
 
 Done when: all steps ticked; ruff + pytest pass; `data/derived/alignments.jsonl` covers 57 pairs
 (pair 60 removed 2026-12-06, mispaired);
@@ -102,3 +113,4 @@ Done when: all steps ticked; ruff + pytest pass; `data/derived/alignments.jsonl`
 `author_documented` vs `model_inferred` counts reported and separated; calibration sheet generated;
 holdout pairs appear in **no** chain artifact; corpus untouched; work left uncommitted for user review.
 Phase 2 acceptance (measured agreement rate) completes after the user reviews the calibration sheet.
+**2026-12-06: ACCEPTED — user scored the sheet: 96% agreement (106 agree / 10 partial / 0 disagree, 116/116 answered). Phase 2 closed.**

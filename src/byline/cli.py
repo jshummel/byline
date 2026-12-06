@@ -219,6 +219,79 @@ def extract_chain_cmd(
     typer.echo(f"upserted -> {out} ({n} chains)")
 
 
+@app.command("calibration-sheet")
+def calibration_sheet_cmd(
+    chains: Annotated[
+        Path, typer.Option(help="Thought-chains JSONL (from `byline extract-chain --all`).")
+    ] = Path("data/derived/thought_chains.jsonl"),
+    manifest: Annotated[Path, typer.Option(help="manifest.jsonl (for pair labels).")] = Path(
+        "data/derived/manifest.jsonl"
+    ),
+    segments: Annotated[
+        Path, typer.Option(help="segments.jsonl (for article titles in headers).")
+    ] = Path("data/derived/segments.jsonl"),
+    out: Annotated[Path, typer.Option(help="Markdown review sheet.")] = Path(
+        "outputs/review-phase2-calibration.md"
+    ),
+    target: Annotated[
+        int, typer.Option("--target", help="Number of stratified pairs to include.")
+    ] = 10,
+    score: Annotated[
+        Path | None,
+        typer.Option(
+            "--score",
+            help="Score a filled-in sheet instead of generating one.",
+        ),
+    ] = None,
+) -> None:
+    """Phase 2: generate (or score) the human calibration sheet (docs/PLAN.md step 7)."""
+    from byline.editorial.calibration import (
+        load_chains,
+        load_manifest_rows,
+        render_sheet,
+        score_sheet,
+        select_calibration_pairs,
+        stratum_rationale,
+    )
+    from byline.style.lexical import load_titles
+
+    if score is not None:
+        if not score.exists():
+            raise typer.BadParameter(f"no such sheet: {score}")
+        result = score_sheet(score)
+        typer.echo(
+            f"verdicts: {result['n_verdicts']}  counts: {result['counts']}  "
+            f"unanswered: {result['unanswered']}"
+        )
+        if result["agreement"] is None:
+            typer.echo("agreement: (no verdicts yet — check boxes in the sheet first)")
+        else:
+            typer.echo(f"agreement: {result['agreement']:.0%}")
+        for category, counts in result["by_category"].items():
+            typer.echo(f"  {category}: {counts}")
+        for gap in result["gaps"]:
+            typer.echo(f"GAP: {gap}", err=True)
+        if result["gaps"]:
+            raise typer.Exit(code=1)
+        return
+
+    chains = load_chains(chains)
+    if not chains:
+        raise typer.BadParameter(f"no chains in {chains!s} — run `byline extract-chain --all`")
+    pair_ids = select_calibration_pairs(chains, target=target)
+    manifest_rows = load_manifest_rows(manifest)
+    rationale = stratum_rationale(chains, pair_ids)
+    titles = load_titles(segments) if segments.exists() else {}
+    text = render_sheet(chains, pair_ids, manifest_rows, rationale, titles)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    typer.echo(f"selected pairs: {', '.join(pair_ids)}")
+    n_elements = sum(1 for line in text.splitlines() if line.startswith("- `") and "agree" in line)
+    typer.echo(f"scored elements: {n_elements}")
+    typer.echo(f"wrote {out} — check exactly one box per element, then:")
+    typer.echo(f"  uv run byline calibration-sheet --score {out}")
+
+
 @app.command()
 def align(
     segments: Annotated[Path, typer.Option(help="segments.jsonl (from `byline segment`).")] = Path(

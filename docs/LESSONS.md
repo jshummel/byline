@@ -24,3 +24,6 @@
 - 2026-12-06: LLM JSON replies drift on optional nested shapes (pair-01 `title_link` came back as a bare span id, twice) — normalize tolerated shapes in postprocess and feed pydantic ValidationError (not just custom errors) into the repair loop, instead of failing the pair.
 - (2026-12-06) Span ids (`ex_NNN`, `pass_NNN`) are per-pair line numbers, NOT globally unique — any audit/join keyed on span_id alone silently mismatches (~938 false mismatches in the step-6 audit). Always key on `(pair_id, span_id)`.
 - (2026-12-06) An empty `evidence: []` reply can be the model correctly refusing to fabricate over bad source data, not a prompt bug: pair 60's interview and article were about different theaters. When validation rejects empty evidence, inspect the source pair before tweaking prompts.
+
+- 2026-12-06: manifest.jsonl `interviewee`/`venue`/`exhibition` hold literal "verify" placeholders on Phase 0-flagged pairs — label pairs by article title (segments.jsonl title span), never by interviewee field.
+- 2026-12-06: extraction can cite the same span many times (pair 05: 24 citations → 2 unique spans, ×17 on one). Dedup at render time; never mutate derived chains for this — the calibration verdict judges parsimony.

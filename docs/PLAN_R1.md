@@ -584,6 +584,19 @@ without the automated baseline apparatus.
 
 ## 7. Open questions (with my recommendations)
 
+**RESOLVED 2026-12-06: user accepted all eight recommendations below.**
+Recorded answers: (1) research first; (2) "remembers well" list still owed by
+user at R0 start — sealed may shrink per §2 fallback; (3) `[VERIFY]` markup OK
+in research drafts; (4) no second rater, disclose single-rater; (5) sealed E5
+at **1 sample** (dev-side E5 keeps 3); (6) if R3 is kept, agent runs web
+searches under the no-note-text rule with query logging — moot if R3 cut;
+(7) verify the calibration pair list from
+`outputs/review-phase2-calibration.md` at R0 task 1, don't trust recollection;
+(8) E1/E5 thresholds frozen in `configs/r1_thresholds.json` at R0 start,
+before any outputs exist.
+
+**R0 is approved-in-principle but NOT started** (user instruction, 2026-12-06).
+
 1. **Research finding or drafting tool first?** (REVISION §8.1)
    **Recommend: research first.** Everything in R0–R5 is measurement
    instrumentation; a drafting tool is a different project with different

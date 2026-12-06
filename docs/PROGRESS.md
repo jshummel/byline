@@ -411,3 +411,7 @@
 - Wrote `docs/PLAN_R1.md` (planning-only task; no code/config/prompt/doc edits, no model calls, no installs). Covers R0–R5: reality check of REVISION.md vs code/SPEC/docs (4 corpus-derived examples in `prompts/base.md` not 2; `no_template` already exists; provenance-boost deferral already recorded; brief's "every element of every chain" vs 116-of-355 calibration inconsistency), per-phase goals/tasks/files/tests/gates, user tasks (~24–30 h recommended scope), model-call estimates (~750–850 calls, 3.5–5 h server time, ±50%), 12 risks incl. historical sealed-set contamination, half-time cut line (drop R3/E4, fold E3 into E2, sealed E5 at 1 sample), 8 open questions with recommendations.
 - User approved the plan (open questions in §7 answered separately). Branch `r1-revision` created off master @ 26d024b at user request; commit+push of REVISION.md + PLAN_R1.md + this entry on explicit user instruction (rule-9 exception).
 - No implementation started: plan approval ≠ start approval beyond branch/commit. R0 blocked on user inputs (remembers-well list; §7 questions).
+
+## 2026-12-06 (35) — PLAN_R1 §7 OPEN QUESTIONS RESOLVED (all recommendations accepted)
+- User answered §7 with "all recommendations"; recorded in PLAN_R1.md §7 header. Notably: research-first; no second rater; sealed E5 at 1 sample; `[VERIFY]` markup accepted; thresholds to be frozen in `configs/r1_thresholds.json` at R0 start. Still owed by user before R0: the "remembers well" pair list (§7 Q2).
+- **R0 not started** per explicit user instruction.

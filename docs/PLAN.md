@@ -63,10 +63,15 @@ Steps:
       `n_unmatched_sentences`, never dropped), byline-glued final sentence stripped, paired-quote
       definition matches syntactic layer. Pair-01 acceptance test: 32 sents / 8 quoted / mean 30.2 /
       lede-as-title 30/84/85 have no title. 10 unit tests pass.
-- [ ] 3. Template config — open-label pass (thinking off) over 5 diverse pairs (01 museum, 42
+- [x] 3. Template config — open-label pass (thinking off) over 5 diverse pairs (01 museum, 42
       theater, 84 actx, 05 qa, 46) using the 5 SPEC candidates + free-label option →
       `configs/narrative_templates.json` v1.0 with per-template exemplars (span ids, pair-matched)
       (verify: every pilot label maps exactly once; exemplars exist; `no_template` present).
+      — 2026-12-06: done; pilot = `spikes/2026-12-06-narrative-template-pilot/` (throwaway).
+      5/5 labels valid, zero free labels used: 4/5 pairs → observation→evidence→interpretation→
+      conclusion (01/42/84/05), 46 → initial_belief→contradiction→realization→broader_insight.
+      80% single-template concentration = early risk-11.3 signal (recorded in config `pilot_findings`).
+      All exemplars exist pair-matched + human-read; acceptance checks scripted and passing.
 - [ ] 4. `narrative/analyze.py` + `byline narrative --pair 01`: LLM assigns paragraph roles +
       template + qualitative attrs; deterministic metrics attached; holdout guard; repair loop
       (verify: pair-01 record validates; template plausibly matches chain's skeleton

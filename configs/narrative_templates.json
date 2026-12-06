@@ -1,0 +1,84 @@
+{
+  "version": "1.0",
+  "date": "2026-12-06",
+  "source": "SPEC.md §3 Layer 4 candidate templates; validated by open-label pilot 2026-12-06 on pairs 01/42/84/05/46 (thinking off, temp 0.3, shared llama-server). The model was offered the 5 candidates + no_template + a free snake_case label; it used no free label.",
+  "naming_note": "Template names use SPEC's arrow form. analyze.py must normalize ASCII '->' to '→' when matching model output.",
+  "pilot_findings": "4/5 pilot pairs (01, 42, 84, 05) landed on observation→evidence→interpretation→conclusion; pair 46 landed on initial_belief→contradiction→realization→broader_insight. 80% concentration on one template in the pilot is an early risk-11.3 signal — the corpus run decides; the report must state distribution explicitly (PLAN risk line).",
+  "templates": [
+    {
+      "name": "initial_belief → contradiction → realization → broader_insight",
+      "steps": ["initial_belief", "contradiction", "realization", "broader_insight"],
+      "definition": "Article traces a subject (or the interview subject) from a held belief, through a challenge to it, to a changed stance, then widens to a general point.",
+      "exemplars": [
+        {
+          "pair_id": "46",
+          "span_ids": ["pass_006", "pass_008", "pass_012", "pass_020"],
+          "note": "Kientz 'did not connect' with Murillo (belief) → The Young Beggar 'really spoke to me' (contradiction) → 'immediately thought about doing an exhibition' (realization) → visitors relate across centuries (insight)."
+        }
+      ],
+      "pilot_pairs": ["46"]
+    },
+    {
+      "name": "observation → evidence → interpretation → conclusion",
+      "steps": ["observation", "evidence", "interpretation", "conclusion"],
+      "definition": "Article opens with a broad observation/scene-setting, builds through concrete examples and expert material, interprets their significance, and closes on a significance statement.",
+      "exemplars": [
+        {
+          "pair_id": "01",
+          "span_ids": ["pass_003", "pass_010", "pass_017"],
+          "note": "Louis XIV opulence lede (observation) → 'back up and put ourselves in the mindset of the people of the time' (interpretation) → 'height of European craftsmanship' (conclusion)."
+        },
+        {
+          "pair_id": "42",
+          "span_ids": ["pass_005", "pass_009", "pass_012", "pass_018"],
+          "note": "Teatro Dallas legacy (observation) → 'we pick artists first' (evidence) → 'the model works… raises the floor' (interpretation) → 'betting its future on this simple truth' (conclusion)."
+        },
+        {
+          "pair_id": "84",
+          "span_ids": ["pass_003", "pass_015", "pass_019", "pass_027"],
+          "note": "First-brush-with-Mufaro lede (observation) → talkback audience questions (evidence) → 'takes a village' impact reading (interpretation) → parent testimonial close (conclusion)."
+        },
+        {
+          "pair_id": "05",
+          "span_ids": ["pass_004", "pass_012", "pass_014", "pass_024"],
+          "note": "SMU performing-arts history lede (observation) → pandemic-era consultancy + program build (evidence) → investment-in-Dallas reading (interpretation) → 'Dolly Levi of DFW' close (conclusion)."
+        }
+      ],
+      "pilot_pairs": ["01", "42", "84", "05"]
+    },
+    {
+      "name": "problem → complication → discovery → resolution",
+      "steps": ["problem", "complication", "discovery", "resolution"],
+      "definition": "Article frames a problem, deepens it with complications, presents a discovery, and resolves it.",
+      "exemplars": [],
+      "pilot_pairs": [],
+      "pilot_note": "Not selected by any pilot pair; kept as SPEC candidate for the corpus run."
+    },
+    {
+      "name": "anecdote → underlying_theme → broader_implication",
+      "steps": ["anecdote", "underlying_theme", "broader_implication"],
+      "definition": "Article opens with a scene or story, abstracts the theme it embodies, then widens to a broader implication.",
+      "exemplars": [],
+      "pilot_pairs": [],
+      "pilot_note": "Not selected by any pilot pair. Note: pair-01's gold chain skeleton (anecdote/title → context → evidence → thematic development → climax → closing) is closest to this template but the pilot model preferred the observation candidate; keep both in play for step 4."
+    },
+    {
+      "name": "question → exploration → competing_perspectives → conclusion",
+      "steps": ["question", "exploration", "competing_perspectives", "conclusion"],
+      "definition": "Article poses a question, explores it, weighs competing perspectives, and concludes.",
+      "exemplars": [],
+      "pilot_pairs": [],
+      "pilot_note": "Not selected by any pilot pair, including QA-format pair 05 (whose interview is a QA but whose article is a profile); watch for QA-article fits in the corpus run."
+    },
+    {
+      "name": "no_template",
+      "steps": [],
+      "definition": "Mandatory escape bucket (SPEC §3 Layer 4, risk 11.3): the article resists all five skeletons. A high no_template rate is a finding, not an error.",
+      "exemplars": [],
+      "pilot_pairs": []
+    }
+  ],
+  "escape_hatches": {
+    "other_proposed": "Allowed by narrative/schema.py (added automatically to valid names); requires a rationale on the record. No pilot pair needed it."
+  }
+}

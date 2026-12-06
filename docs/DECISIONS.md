@@ -64,3 +64,9 @@
 - **1234** = chat/generation (shared harness server) for all Byline LLM calls, Phases 2–6.
 - **8081** = embeddings (`launch/embedding.sh`, EmbeddingGemma-2).
 - **8080 / `launch/chat.sh`** = dormant artifact only — kept as a possible future fallback server, not used. Don't wire new code to it.
+
+## 2026-12-06: Phase 5 context assembler — side-channel hybrid, offline query vectors
+- Status: accepted (implementation follows the approved Phase 5 plan; deviation below is a corpus-format consequence, not a stack change)
+- Context: SPEC §12 wants conditions A–D over held-out interviews. The cognitive/narrative pair channels are categorical label bags — hybrid.py notes they have no text-query shape, and holdout pairs have no pair-channel rows (extracting them is forbidden).
+- Decision: (1) D's "hybrid retrieval" scores the three side channels (semantic/lexical/syntactic) under `configs/retrieval_weights.json` and attaches the thought chains / narrative records of the pairs those channels rank. (2) The semantic query vector is read from the target's own stored interview row, so context assembly is offline and deterministic (no embedding server). (3) Token estimates use chars/4 (conservative vs measured ~4.6); caps drop whole items, never mid-paragraph.
+- Consequences: "retrieved thought chains/narratives" in §12 means retrieval-neighbor artifacts, not query-vector-similar ones — eval must judge them as such. If pair channels later get queryable structure (e.g. label-bag queries), D can be upgraded without touching A–C.

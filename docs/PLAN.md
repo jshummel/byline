@@ -64,9 +64,14 @@ Steps:
       2026-12-06: `ChatResult` dataclass (text + prompt/completion/total tokens);
       retry trigger = empty reply only (thinking-server gotcha); connection errors
       surface, not retried. 8 mocked tests + 1 live test (passed on 1234).
-- [ ] 2. `generate/context.py` — context assembler A–D from interview +
+- [x] 2. `generate/context.py` — context assembler A–D from interview +
       RetrievalStore + chains/narrative/style artifacts, typed sections with
-      provenance, holdout assertions, per-section token caps.
+      provenance, holdout assertions, per-section token caps. — DONE
+      2026-12-06: `CONDITION_SECTIONS` registry + cumulative assemble; offline
+      semantic query (stored interview row) + hashed lexical/syntactic queries;
+      D ranks side channels (pair channels have no query shape — DECISIONS).
+      15 synthetic tests; pair-06 smoke totals A 4.8k / B 6.7k / C 8.4k /
+      D 8.7k est. tokens, zero holdout leakage.
       (verify: synthetic-store unit tests; real-data smoke — pair 06 interview →
       4 contexts, all retrieved ids non-holdout, B⊃A ⊂ C ⊂ D section nesting.)
 - [ ] 3. `prompts/` base + addenda + `generate/prompts.py` assembly.

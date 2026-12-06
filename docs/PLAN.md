@@ -96,9 +96,21 @@ Steps:
       editorial HoldoutPairError. Verified: pair-01 narrative top-3 all observation-template
       (34/73/02, 0.96/0.95/0.94), cognitive top-3 all theme_extraction; norms=1, no zero rows,
       both pair sets = the 49 non-holdout pairs. 10 new tests → 241 pass + 4 skips; ruff clean.
-- [ ] 4. `retrieval/store.py` — load 5 channels + row maps, brute-force cosine, holdout
+- [x] 4. `retrieval/store.py` — load 5 channels + row maps, brute-force cosine, holdout
       filtering. (verify: unit tests; every channel returns its own top-1 for an exact-match
-      query vector; missing-channel error is clear.)
+      query vector; missing-channel error is clear.) Done 2026-12-06: `RetrievalStore` lazy-loads
+      all 5 channels with sidecar validation (dim/rows/dup/side-kind/NaN → ChannelCorruptError;
+      missing → ChannelMissingError naming the build command); registry order = SPEC §6.1
+      (semantic, lexical, syntactic, cognitive, narrative). Row-kind reconciliation (PROGRESS 17
+      open question resolved): channels keep native rows; `pair_row_indices` is the step-5 join
+      helper — a pair-level channel contributes the same score to both sides of its pair.
+      Holdout pairs excluded from `search`/`candidate_indices`/`pair_ids` by default
+      (`include_holdout=True` override → CLI `--include-holdout`); self/same-pair exclusion is
+      caller policy via `exclude_indices` (Phase-1 leakage rule lives in demos/hybrid, not the
+      substrate). Brute-force dot product on L2-normalized rows (§9.5); zero rows (pair 30)
+      score 0; ties break by row index. Verified: 31 new tests (synthetic + real-data
+      acceptance: all 5 channels exact-match top-1, 98/98/98/49/49 candidates, no holdout leak)
+      → 272 pass + 4 skips; ruff check + format clean.
 - [ ] 5. Hybrid scoring + `configs/retrieval_weights.json` + `byline retrieve` CLI.
       (verify: mocked tests — weights actually change ranking; semantic-only query on
       "gold artifacts" returns pair 51-type Kimbell neighbors; weights file validated on load.)

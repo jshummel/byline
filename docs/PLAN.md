@@ -82,9 +82,16 @@ Steps:
       sections, cumulative ordering, base identical across conditions.) — 15 tests
       green; real pair-06 smoke: A 5.2k / B 7.4k / C 9.2k / D 9.7k est. tokens,
       prefix property + base identity hold on real data.
-- [ ] 4. `generate/run.py` + `byline generate --pair --conditions --dry-run`
+- [x] 4. `generate/run.py` + `byline generate --pair --conditions --dry-run`
       (manifest: prompt hash, token estimate, latency, retrieved ids; `--skip-done`).
       (verify: mocked-LLM end-to-end test writes article+manifest per condition.)
+      — DONE 2026-12-06: `generate_one` + resumable `run_holdout_generation`
+      (unit = pair×condition; article.md + manifest.json written per unit
+      immediately; failures file, never silent); `byline generate --pair
+      --conditions --all --dry-run --show-prompt --force`. Manifest carries
+      prompt_sha256, per-section token estimates + retrieved ids, server token
+      usage, latency. 12 mocked tests; dry-run verified on pair 06 (A 5,180 /
+      D 9,695 est. tokens — matches step-3 smoke); non-holdout pair refused.
 - [ ] 5. Live pilot: generate pair 06 × conditions A–D on 1234.
       (verify: outputs exist, plausible length; **user reviews pilot** before
       the full batch — go/no-go on prompt quality.)

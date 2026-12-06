@@ -1108,5 +1108,158 @@ def narrative_report_cmd(
     typer.echo(f"wrote {out}")
 
 
+@app.command("generate")
+def generate_cmd(
+    pair: Annotated[
+        str | None, typer.Option("--pair", help="Holdout pair id to generate (e.g. 06).")
+    ] = None,
+    conditions: Annotated[
+        str, typer.Option("--conditions", help="Comma-separated conditions (A,B,C,D).")
+    ] = "A,B,C,D",
+    all_pairs: Annotated[
+        bool,
+        typer.Option(
+            "--all",
+            help="Every holdout pair × conditions (PLAN step 8; resumable, skips done).",
+        ),
+    ] = False,
+    out_dir: Annotated[Path, typer.Option("--out-dir", help="Generation output root.")] = Path(
+        "outputs/generation"
+    ),
+    prompts: Annotated[Path, typer.Option(help="Prompt files dir (base + addenda).")] = Path(
+        "prompts"
+    ),
+    holdout: Annotated[Path, typer.Option(help="Holdout config.")] = Path("configs/holdout.json"),
+    force: Annotated[
+        bool, typer.Option("--force", help="Regenerate units that already have a manifest.")
+    ] = False,
+    thinking: Annotated[
+        bool, typer.Option("--thinking", help="Keep model thinking on (default: off).")
+    ] = False,
+    max_tokens: Annotated[int, typer.Option(help="Completion token budget.")] = 4096,
+    temperature: Annotated[float, typer.Option(help="Sampling temperature.")] = 0.7,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Assemble contexts+prompts; print stats; no server.")
+    ] = False,
+    show_prompt: Annotated[
+        bool, typer.Option("--show-prompt", help="Print the full prompt (with dry-run).")
+    ] = False,
+    failures: Annotated[Path, typer.Option(help="Failures JSONL (written by --all runs).")] = Path(
+        "outputs/generation_failures.jsonl"
+    ),
+) -> None:
+    """Phase 5: generate articles from held-out interviews under conditions A–D."""
+    from byline.generate.context import ContextError, assemble_contexts
+    from byline.generate.run import (
+        ALL_CONDITIONS,
+        GenerationError,
+        generate_one,
+        run_holdout_generation,
+    )
+
+    conds = tuple(c.strip().upper() for c in conditions.split(",") if c.strip())
+    bad = [c for c in conds if c not in ALL_CONDITIONS]
+    if not conds or bad:
+        raise typer.BadParameter(
+            f"--conditions must be a comma list of {list(ALL_CONDITIONS)} (got {conditions!r})"
+        )
+
+    if all_pairs:
+        if pair is not None:
+            raise typer.BadParameter("--all and --pair are mutually exclusive")
+        if dry_run:
+            from byline.editorial.extract import load_holdout_pairs
+            from byline.generate.run import is_done
+
+            ids = sorted(load_holdout_pairs(holdout))
+            pending = [
+                f"{p}/{c}" for p in ids for c in conds if not (force or is_done(out_dir, p, c))
+            ]
+            done = len(ids) * len(conds) - len(pending)
+            typer.echo(
+                f"holdout={len(ids)} conditions={len(conds)} "
+                f"units={len(ids) * len(conds)} done={done} pending={len(pending)}"
+            )
+            if pending:
+                typer.echo("pending: " + ", ".join(pending))
+            return
+        summary = run_holdout_generation(
+            holdout_path=holdout,
+            out_dir=out_dir,
+            prompts_dir=prompts,
+            conditions=conds,
+            skip_done=not force,
+            thinking=thinking,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            failures_path=failures,
+            progress=lambda line: typer.echo(line),
+        )
+        typer.echo(
+            f"generated={summary['n_generated']} skipped_done={len(summary['skipped_done'])} "
+            f"failures={len(summary['failures'])} "
+            f"completion_tokens={summary['total_completion_tokens']} "
+            f"mean_latency={summary['mean_latency_s']}s"
+        )
+        if summary["failures"]:
+            typer.echo(f"see {failures}", err=True)
+            raise typer.Exit(code=1)
+        return
+
+    if pair is None:
+        raise typer.BadParameter("pass --pair <id> or --all")
+
+    if dry_run:
+        from byline.generate.prompts import build_prompt
+
+        try:
+            contexts = assemble_contexts(pair)
+        except ContextError as e:
+            typer.echo(f"FAILED: {e}", err=True)
+            raise typer.Exit(code=1) from e
+        for cond in conds:
+            bundle = build_prompt(contexts[cond], cond, prompts_dir=prompts)
+            if show_prompt:
+                typer.echo(f"===== condition {cond} =====")
+                typer.echo("\n\n".join(m["content"] for m in bundle.messages))
+            retrieved = sorted({pid for s in contexts[cond] for pid in s.retrieved_pair_ids})
+            typer.echo(
+                f"condition {cond}: sections={len(bundle.section_names)} "
+                f"token_estimate={bundle.token_estimate} "
+                f"retrieved={','.join(retrieved) or '(none)'}"
+            )
+        return
+
+    settings = Settings()
+    try:
+        contexts = assemble_contexts(
+            pair,
+        )
+    except ContextError as e:
+        typer.echo(f"FAILED: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    for cond in conds:
+        try:
+            manifest = generate_one(
+                pair,
+                cond,
+                out_dir=out_dir,
+                prompts_dir=prompts,
+                thinking=thinking,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                settings=settings,
+                contexts=contexts,
+            )
+        except GenerationError as e:
+            typer.echo(f"FAILED: {e}", err=True)
+            raise typer.Exit(code=1) from e
+        typer.echo(
+            f"pair {pair} condition {manifest['condition']}: "
+            f"completion_tokens={manifest['completion_tokens']} "
+            f"latency={manifest['latency_s']}s -> {out_dir}/{pair}/{manifest['condition']}/"
+        )
+
+
 if __name__ == "__main__":
     app()

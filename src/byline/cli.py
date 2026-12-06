@@ -58,6 +58,38 @@ def manifest(
 
 
 @app.command()
+def normalize(
+    corpus: Annotated[
+        Path | None, typer.Option(help="Corpus dir (default: settings.corpus_dir).")
+    ] = None,
+    out: Annotated[Path, typer.Option(help="Normalized-copy dir.")] = Path("data/raw"),
+    manifest_out: Annotated[
+        Path, typer.Option(help="Manifest JSONL (source → normalized paths).")
+    ] = Path("data/derived/normalize_manifest.jsonl"),
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Report BOM/CRLF counts; write nothing.")
+    ] = False,
+) -> None:
+    """Phase 1: normalize corpus into data/raw/ (BOM stripped, LF endings)."""
+    from byline.ingest.normalize import manifest_rows, summarize, write_normalized
+
+    corpus_dir = corpus or Settings().corpus_dir
+    if dry_run:
+        from byline.ingest.normalize import normalize_corpus
+
+        typer.echo(summarize(normalize_corpus(corpus_dir, out)))
+        return
+    rows, n = write_normalized(corpus_dir, out)
+    typer.echo(summarize(rows))
+    manifest_out.parent.mkdir(parents=True, exist_ok=True)
+    with manifest_out.open("w", encoding="utf-8") as f:
+        for r in manifest_rows(rows):
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    typer.echo(f"wrote {n} files -> {out}")
+    typer.echo(f"wrote manifest -> {manifest_out}")
+
+
+@app.command()
 def segment(
     corpus: Annotated[
         Path | None, typer.Option(help="Corpus dir (default: settings.corpus_dir).")

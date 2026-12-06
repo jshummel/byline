@@ -35,7 +35,7 @@ Risks / unknowns:
 - spaCy parse time on ~100k words: seconds-to-a-minute; fine.
 
 Steps:
-- [ ] 1. `normalize` command: copy corpus files to `data/raw/` with BOM stripped + LF endings, manifest of
+- [x] 1. `normalize` command: copy corpus files to `data/raw/` with BOM stripped + LF endings, manifest of
       original→normalized paths (verify: 116 files written; `diff` of a sample pair shows only line-ending deltas)
 - [ ] 2. `parse` command: spaCy-parse all interviews + articles into `data/derived/parse/` (one JSONL per doc:
       sentence, tokens, POS, deps) (verify: 116 JSONL files; pair 01 article sentences have POS tags)

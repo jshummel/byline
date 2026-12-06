@@ -56,3 +56,15 @@
 - State: Phase 1 dependency ready. 24 tests pass, ruff clean.
 - Next: user answers permissions question (step 4); then plan Phase 1 (plan-then-implement: lexical + syntactic profile, SPEC §11 steps 5-7).
 - Open questions: permissions verdict pending; everything uncommitted — user commits.
+
+## 2026-12-05 (10)
+- Done: Phase 0 fully closed — permissions sign-off recorded in DECISIONS.md (author's spouse granted explicit permission; local processing cleared). Phase 1 plan written to docs/PLAN.md and approved by user. Committed + pushed at user's explicit request (d918959) — first push at user direction, overriding the standing agent-no-commit default.
+- State: clean tree except this entry; ruff clean, 24 tests pass.
+- Next: Phase 1 step 1 — `normalize` command (corpus → data/raw/).
+
+## 2026-12-05 (11)
+- Done: Phase 1 step 1 — `byline normalize` command. `src/byline/ingest/normalize.py` (byte-level: BOM strip, CRLF/CR→LF, UTF-8 validation; corpus read-only) + `tests/test_normalize.py` (9 tests: cleaning, no-rename, corpus untouched, idempotence, error paths). Ran on real corpus: 116 files → `data/raw/` (filenames preserved), manifest → `data/derived/normalize_manifest.jsonl` (116 rows).
+- Verified: corpus has **zero** BOM/CRLF/CR files, so normalized copies are byte-identical (`diff -r corpus/... data/raw` clean); `git status` on corpus empty; 33 tests pass (9 new); ruff check+format clean. `data/raw/.gitkeep` accidentally deleted mid-session, restored (tracked placeholder).
+- State: step 1 ticked in PLAN.md. Uncommitted for user review.
+- Next: Phase 1 step 2 — `parse` command (spaCy en_core_web_sm → `data/derived/parse/`, one JSONL per doc).
+- Open questions: none new; pre-existing uncommitted PROGRESS entry (10) also in tree.

@@ -59,3 +59,8 @@
 - Context: Step-6 extraction failed pair 60 reproducibly with `evidence: []` — the model refused to cite evidence because the pair is a mispairing: `60-interview-circle theatre notes.txt` (Circle Theatre co-production notes) joined with `60-article-a+c_latinx theater.txt` (Teatro Dallas / Cara Mia / Cardona / Lozano), zero subject overlap (grep-verified).
 - Decision: Delete both pair-60 files from `corpus/arts-and-culture-feature-pairs/` and from `data/raw/` (no recoverable copy remains — deliberate, user-approved exception to corpus immutability). Regenerate derived artifacts: segments (3,459 spans), manifest (57 rows), alignments (6,696, unchanged — pair 60 had zero overlaps), vectors, style profiles; delete pair-60 style files and the stale extraction_failures.jsonl. Update count assertions in tests (58→57 pairs, 116→114 files).
 - Consequences: Corpus is now 57 pairs; extraction coverage is 49/49 non-holdout with zero unexplained failures. The QA-pair zero-overlap lesson now covers 5 pairs (05, 41, 51, 69 + holdout 81). Holdout set unaffected (60 was not held out).
+
+### Addendum (2026-12-06, user-confirmed): port roles are settled
+- **1234** = chat/generation (shared harness server) for all Byline LLM calls, Phases 2–6.
+- **8081** = embeddings (`launch/embedding.sh`, EmbeddingGemma-2).
+- **8080 / `launch/chat.sh`** = dormant artifact only — kept as a possible future fallback server, not used. Don't wire new code to it.

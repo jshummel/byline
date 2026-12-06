@@ -291,3 +291,10 @@
 - Uncommitted for user review: `src/byline/retrieval/demo.py`, `tests/test_retrieval_demo.py`, `src/byline/cli.py` (retrieval-demo command), docs updates. `outputs/retrieval-demo.md` is git-ignored.
 - Next: Phase 5 (writing-type-conditioned generation; SPEC §11 steps 16+) — plan fresh.
 - Open questions: none new. Carried: "By" paragraph-role quirk (segments regen — ask first); untracked `spikes/`.
+
+## 2026-12-06 (22) — PHASE 5 PLAN APPROVED + STEP 1: chat_text
+- Done: User approved the Phase 5 generation-PoC plan (docs/PLAN.md, uncommitted rewrite). Step 1: `chat_text` in `common/llm.py` — plain-text completion returning `ChatResult(text, prompt_tokens, completion_tokens, total_tokens)`; same thinking-off kwargs policy as `chat_json`; retry trigger is EMPTY reply only (thinking server can eat the budget — spike lesson), whitespace counts as empty; connection/HTTP errors surface un-retried (same policy as chat_json).
+- Tests: 8 mocked (usage capture, empty-retry success/raise, whitespace, thinking kwargs both modes, create()-level no-retry assert, usage=None → None fields) + 1 BYLINE_LIVE test — live run on shared 1234 passed (0.7s). Test-side correction: httpx ConnectError gets wrapped+retried by the openai SDK, so the no-retry assertion mocks `completions.create` directly.
+- Verified: full check ruff clean; **323 passed + 6 skipped** (was 315+5); BYLINE_LIVE=1 live tests 2 passed; corpus untouched. PLAN step 1 ticked.
+- Next: step 2 — `generate/context.py` (conditions A–D, provenance, holdout assertions). Paused for user approval per request.
+- Open questions: none new. Carried: "By" paragraph-role quirk; untracked `spikes/`.

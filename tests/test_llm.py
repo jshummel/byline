@@ -9,9 +9,11 @@ from openai import OpenAI
 
 from byline.common.config import Settings
 from byline.common.llm import (
+    ChatResult,
     LLMConfigError,
     LLMResponseError,
     chat_json,
+    chat_text,
     get_client,
     strip_code_fences,
 )
@@ -116,6 +118,105 @@ class TestChatJson:
         client = _mock_client(handler)
         chat_json(client, MODEL, [{"role": "user", "content": "hi"}], thinking=True)
         assert "chat_template_kwargs" not in seen["body"]
+
+
+class TestChatText:
+    def test_returns_text_and_usage(self):
+        client = _mock_client(lambda req: _completion("Once upon a time..."))
+        result = chat_text(client, MODEL, [{"role": "user", "content": "write"}])
+        assert isinstance(result, ChatResult)
+        assert result.text == "Once upon a time..."
+        assert (result.prompt_tokens, result.completion_tokens, result.total_tokens) == (1, 1, 2)
+
+    def test_empty_reply_retries_then_succeeds(self):
+        replies = iter(["", "actual text"])
+        client = _mock_client(lambda req: _completion(next(replies)))
+        assert chat_text(client, MODEL, [{"role": "user", "content": "hi"}]).text == "actual text"
+
+    def test_empty_reply_raises_after_retries(self):
+        client = _mock_client(lambda req: _completion("   "))
+        with pytest.raises(LLMResponseError, match="empty"):
+            chat_text(client, MODEL, [{"role": "user", "content": "hi"}], retries=1)
+
+    def test_whitespace_only_counts_as_empty(self):
+        client = _mock_client(lambda req: _completion("\n \n"))
+        with pytest.raises(LLMResponseError):
+            chat_text(client, MODEL, [{"role": "user", "content": "hi"}], retries=0)
+
+    def test_thinking_off_kwargs_sent_by_default(self):
+        seen = {}
+
+        def handler(req: httpx.Request) -> httpx.Response:
+            seen["body"] = json.loads(req.content)
+            return _completion("ok")
+
+        chat_text(_mock_client(handler), MODEL, [{"role": "user", "content": "hi"}])
+        assert seen["body"]["chat_template_kwargs"] == {
+            "enable_thinking": False,
+            "reasoning_effort": "off",
+        }
+
+    def test_thinking_on_sends_no_template_kwargs(self):
+        seen = {}
+
+        def handler(req: httpx.Request) -> httpx.Response:
+            seen["body"] = json.loads(req.content)
+            return _completion("ok")
+
+        chat_text(_mock_client(handler), MODEL, [{"role": "user", "content": "hi"}], thinking=True)
+        assert "chat_template_kwargs" not in seen["body"]
+
+    def test_connection_error_is_not_retried(self):
+        # chat_text itself must make exactly one create() call and let the
+        # error surface (no retry storm); the SDK's own transport retries are
+        # orthogonal, so mock at the create() level.
+        calls = []
+
+        class _Completions:
+            def create(self, **kwargs):
+                calls.append(kwargs)
+                raise RuntimeError("server down")
+
+        client = _mock_client(lambda req: _completion("x"))
+        client.chat.completions = _Completions()  # type: ignore[method-assign]
+        with pytest.raises(RuntimeError, match="server down"):
+            chat_text(client, MODEL, [{"role": "user", "content": "hi"}], retries=2)
+        assert len(calls) == 1
+
+
+def test_usage_none_yields_none_fields():
+    body = {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": MODEL,
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": "hi"},
+                "finish_reason": "stop",
+            }
+        ],
+    }
+    client = _mock_client(lambda req: httpx.Response(200, json=body))
+    result = chat_text(client, MODEL, [{"role": "user", "content": "hi"}])
+    assert result.text == "hi"
+    assert result.total_tokens is None
+
+
+@pytest.mark.skipif(
+    os.environ.get("BYLINE_LIVE") != "1", reason="needs live llama-server (BYLINE_LIVE=1)"
+)
+def test_live_chat_text():
+    client = get_client()
+    result = chat_text(
+        client,
+        Settings().llama_model,
+        [{"role": "user", "content": "Reply with exactly: PONG"}],
+        max_tokens=512,
+    )
+    assert result.text.strip()
+    assert result.total_tokens is not None
 
 
 @pytest.mark.skipif(

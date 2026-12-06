@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -29,11 +30,21 @@ class LLMConfigError(RuntimeError):
 
 
 class LLMResponseError(RuntimeError):
-    """Model reply was not parseable JSON after all retries."""
+    """Model reply was unusable (bad JSON or empty text) after all retries."""
 
     def __init__(self, message: str, raw: str) -> None:
         super().__init__(message)
         self.raw = raw
+
+
+@dataclass(frozen=True)
+class ChatResult:
+    """Plain-text completion plus usage accounting (Phase 5 generation manifests)."""
+
+    text: str
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    total_tokens: int | None = None
 
 
 def get_client(settings: Settings | None = None, http_client: httpx.Client | None = None) -> OpenAI:
@@ -98,4 +109,53 @@ def chat_json(
                 continue
     raise LLMResponseError(
         f"model reply is not valid JSON (after {retries + 1} attempts)", last_raw
+    )
+
+
+def chat_text(
+    client: OpenAI,
+    model: str,
+    messages: list[dict[str, str]],
+    *,
+    thinking: bool = False,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+    temperature: float = 0.7,
+    retries: int = 1,
+) -> ChatResult:
+    """One plain-text chat completion with usage capture (Phase 5 generation).
+
+    Unlike `chat_json` there is nothing to parse, so the only retry trigger is
+    an EMPTY reply — the shared server is a thinking model, and thinking can
+    consume the whole token budget leaving `content == ""` (spike 2026-12-06).
+    Connection/HTTP errors are NOT retried (same policy as `chat_json`): server
+    problems should surface, not trigger a retry storm.
+    """
+    extra_body: dict[str, Any] = {}
+    if not thinking:
+        extra_body["chat_template_kwargs"] = dict(_THINKING_OFF_KWARGS)
+    last_raw = ""
+    for attempt in range(retries + 1):
+        resp = client.chat.completions.create(
+            model=model,
+            messages=messages,  # type: ignore[arg-type]
+            temperature=temperature,
+            max_tokens=max_tokens,
+            extra_body=extra_body or None,
+        )
+        raw = resp.choices[0].message.content or ""
+        last_raw = raw
+        if raw.strip():
+            usage = resp.usage
+            return ChatResult(
+                text=raw,
+                prompt_tokens=getattr(usage, "prompt_tokens", None),
+                completion_tokens=getattr(usage, "completion_tokens", None),
+                total_tokens=getattr(usage, "total_tokens", None),
+            )
+        if attempt < retries:
+            continue
+    raise LLMResponseError(
+        f"model reply is empty (after {retries + 1} attempts — "
+        "thinking ate the budget? raise max_tokens or check the server)",
+        last_raw,
     )

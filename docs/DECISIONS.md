@@ -37,7 +37,7 @@
   repo hygiene (corpus git-ignored, derived data regenerable) stays unchanged.
 
 ## 2026-12-06: Phase 2 uses the shared harness llama-server (127.0.0.1:1234)
-- Status: accepted (provisional pending Phase 2 planning)
+- Status: accepted (Phase 2 plan approved 2026-12-06; client built in step 1 and verified live)
 - Context: GPU (24GB) has no headroom for a second model server; SPEC §9.2 is model-agnostic. Spike `spikes/2026-12-06-shared-llm-server/` verified Byline-style calls to the harness's own llama-server work: ping, pair-01 JSON extraction, 5-call batch, no collisions.
 - Decision: Point Byline at `http://127.0.0.1:1234/v1` (model = Qwen4-35B-A3B GGUF path) for Phase 2 LLM calls instead of launching `launch/chat.sh` on 8080. Thinking mode off per request (`enable_thinking:false` + `reasoning_effort:off`) or generous max_tokens; generous client timeouts.
 - Consequences: No 8080 chat server needed; embedding server (8081) still deferred to Phase 4. If sharing causes session freezes, user restarts server and we revisit (e.g., CPU-offloaded E4B on 8080).
@@ -47,3 +47,9 @@
 - Context: Phase 5 requires 8-10 held-out pairs whose interviews are unseen; selection must precede Phase 2 extraction to avoid leakage. Method: random.Random(20261206).sample(sorted ids, 8) — deterministic, uncurated.
 - Decision: Holdout = pairs 06, 28, 33, 53, 59, 63, 75, 81 (configs/holdout.json). 7 notes + 1 qa format; no actx pairs held out.
 - Consequences: These pairs appear in NO thought-chain/alignment-consuming artifact before Phase 5. String alignment (step 3) may cover them (alignment is not chain extraction), but extraction (step 6) must assert exclusion.
+
+## 2026-12-06: Editorial taxonomy trimmed to 8 ops after open-label pilot (Phase 2 step 4)
+- Status: accepted
+- Context: SPEC §3 lists ten base operations "trim/merge based on what actually appears in the corpus". Pilot: 5 diverse pairs (01 museum, 42 theater, 84 actx, 85 actx-casting, 05 qa) open-labeled by the LLM with no taxonomy shown — 30 labels, all span-cited.
+- Decision: configs/editorial_taxonomy.json v1.0 — keep theme_extraction (widened to cover unifying-metaphor adoption), perspective_reversal, pattern_recognition, tension_identification, generalization (absorbs concrete-detail/statistic elevation), narrative_synthesis (absorbs scene-setting leads + timeline linearization); ADD selective_compression (keep/drop/foreground moves — 6/30 labels; none of SPEC's ten covers selection) and contextual_framing (beyond-interview material — 5/30 labels; critical provenance signal for thin-interview pairs). DROP contradiction_discovery, causal_reconstruction, implication_discovery, counterargument (0/30 pilot labels).
+- Consequences: 5/58 pairs is a small pilot — dropped ops may reappear corpus-wide. Step-6 extraction must allow an "other_operation" escape (quote recorded, failures-file logged for a taxonomy patch) rather than force-fitting. Every op carries ≥1 verified exemplar span id.

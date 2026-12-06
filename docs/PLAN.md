@@ -49,15 +49,28 @@ Steps:
 - [x] 1. LLM client + config: `.env`/`.env.example`, `common/llm.py`, `byline llm-ping`, mocked tests
       (verify: `byline llm-ping` → real PONG; `pytest` green with mocks, no server needed)
       — 2026-12-06: done; live ping PONG 0.8s; BYLINE_LIVE=1 suite 12/12; mocked 76 pass.
-- [ ] 2. Holdout selection: deterministic 8/58 pick, seed + list recorded in DECISIONS.md +
+- [x] 2. Holdout selection: deterministic 8/58 pick, seed + list recorded in DECISIONS.md +
       `configs/holdout.json` (verify: file validates; disjoint from a dry-run extraction pair list) — **user approves**
-- [ ] 3. String alignment: normalize + difflib over interview first-class spans × article passages, all 58 pairs →
+      — 2026-12-06: done; pairs 06 28 33 53 59 63 75 81 (seed 20261206); user-approved; DECISIONS entry written.
+- [x] 3. String alignment: normalize + difflib over interview first-class spans × article passages, all 58 pairs →
       `data/derived/alignments.jsonl` (verify: pair 01 recovers the hand experiment's alignments incl. the
       near-verbatim ex_015→pass links; corpus-wide match-quality distribution plausible; holdout pairs aligned
       is fine — alignment is not chain extraction)
-- [ ] 4. Taxonomy pilot: open-label editorial operations on 5 diverse pairs (museum/casting/theater/actx/qa-format),
+      — 2026-12-06: done; `align/string_align.py` (5-gram index + SequenceMatcher coverage ladder) +
+      `byline align` → 6,696 alignments (46 verbatim / 841 near / 3,723 paraphrase / 2,086 thematic).
+      Pair-01 acceptance test reproduces all 13 hand alignments; string method is honestly stricter than
+      generous hand labels (ex_015: hand near_verbatim, actual coverage 0.54). 6 QA-format pairs
+      (05 41 51 60 69 81) have zero overlap — legitimate: their answers are meta-advice, not article
+      content; extraction (step 6) must handle their thin chains via the failures file.
+- [x] 4. Taxonomy pilot: open-label editorial operations on 5 diverse pairs (museum/casting/theater/actx/qa-format),
       trim/merge §3's ten ops on evidence → `configs/editorial_taxonomy.json` + one-line rationale per change
       (verify: every pilot label maps to a taxonomy op; each op has ≥1 exemplar span id)
+      — 2026-12-06: done; pairs 01/42/84/85/05 open-labeled (30 labels, ~10s/pair, thinking off). Taxonomy v1.0:
+      6 SPEC ops kept (theme_extraction widened to metaphor adoption; generalization absorbs detail-elevation;
+      tension_identification extended to sourced-opening tension) + 2 NEW (selective_compression 6 labels,
+      contextual_framing 5 labels) + 4 dropped (contradiction_discovery, causal_reconstruction,
+      implication_discovery, counterargument — 0/30 pilot labels; revival rule: step-6 'other' bucket).
+      Verified: 30/30 pilot labels mapped exactly once; all exemplar spans exist pair-matched in segments.jsonl.
 - [ ] 5. Schema + extraction module: pydantic §4.2 v1.2; `byline extract-chain --pair 01`; run on pair 01
       (verify: chain validates; operation + central_theme agree with the gold hand chain; notes-derived evidence
       carries `author_documented`; decide thinking-off vs on and record in PROGRESS)

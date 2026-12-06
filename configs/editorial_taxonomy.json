@@ -1,0 +1,107 @@
+{
+  "version": "1.0",
+  "derived": "2026-12-06 (Phase 2 step 4 taxonomy pilot)",
+  "source_spec": "SPEC.md §3 Layer 3 (ten base operations, trim/merge on evidence)",
+  "pilot": {
+    "pairs": ["01", "42", "84", "85", "05"],
+    "pair_kinds": {"01": "museum/notes", "42": "theater/notes", "84": "actx/notes", "85": "actx casting/notes", "05": "qa-format"},
+    "method": "open-label: model proposed its own snake_case labels with evidence span ids; no taxonomy shown to the model",
+    "raw_output": "spikes/2026-12-06-taxonomy-pilot/raw_open_labels_<pair>.json (throwaway)",
+    "open_labels_total": 30
+  },
+  "operations": [
+    {
+      "name": "theme_extraction",
+      "definition": "Identify a recurring or implicit theme in the source material and make it the article's organizing idea. Includes adopting an interviewee's or subject's own phrase/metaphor as the unifying (often title-level) image.",
+      "change_from_spec": "kept; explicitly widened to cover unifying-metaphor adoption (3 of 5 pilot labels were metaphor moves)",
+      "exemplars": [
+        {"pair_id": "01", "span_id": "ex_019", "note": "'a prayer in gold' lifted from interviewee into article title + climax quote"},
+        {"pair_id": "42", "span_id": "ex_076", "note": "notes say only 'That passion spreads' / 'raising the floor'; author built the fire imagery ('burns bright enough', pass_018) — metaphor adoption without verbatim source phrase"},
+        {"pair_id": "84", "span_id": "ex_009", "note": "scattered 'first-ever theater' remarks woven into access-and-impact theme"}
+      ],
+      "pilot_labels": ["01:adopted_expert_metaphor_as_title", "05:elevated_metaphor_to_closing_frame", "05:thematized_aging_and_obsolescence", "42:found_unifying_fire_metaphor", "84:thematic_elevation_of_first_experience"]
+    },
+    {
+      "name": "perspective_reversal",
+      "definition": "Reframe an idea from another vantage: turn a complaint into a strategy, a personal remark into a policy rationale, etc.",
+      "change_from_spec": "kept unchanged",
+      "exemplars": [
+        {"pair_id": "05", "span_id": "ex_007", "note": "parking/visibility complaints reframed as site-specific pedagogical strategy"}
+      ],
+      "pilot_labels": ["05:recontextualized_off_campus_vision_as_pedagogy"]
+    },
+    {
+      "name": "pattern_recognition",
+      "definition": "Connect seemingly unrelated observations — especially across sources — under a shared pattern or theme.",
+      "change_from_spec": "kept unchanged",
+      "exemplars": [
+        {"pair_id": "85", "span_id": "ex_069", "note": "audience-misreading-as-sexuality remark paralleled with Scrooge-caller anecdote from a second interview"}
+      ],
+      "pilot_labels": ["85:drew_thematic_parallel_across_sources"]
+    },
+    {
+      "name": "tension_identification",
+      "definition": "Surface and navigate competing motivations, frames, or ideas (secular museum vs sacred objects; audience objection vs artistic merit) and let the article structure around the tension.",
+      "change_from_spec": "kept; extended to cover using a sourced concern as the article's structural opening",
+      "exemplars": [
+        {"pair_id": "01", "span_id": "ex_017", "note": "secular-frame-vs-faith-objects tension explicitly worked in the notes"},
+        {"pair_id": "85", "span_id": "ex_065", "note": "grumbling patron's objection chosen as dramatic opening the article resolves"}
+      ],
+      "pilot_labels": ["01:resolved_secular_frame_vs_sacred_subject", "85:used_concern_as_structural_opening"]
+    },
+    {
+      "name": "generalization",
+      "definition": "Derive a broader lesson or governing principle from a specific instance — including elevating one concrete detail, statistic, or anecdote into the piece's structural argument.",
+      "change_from_spec": "kept; absorbs 'concrete-detail/statistic elevation' labels (4 pilot labels), which are generalization moves on a single detail rather than a distinct operation",
+      "exemplars": [
+        {"pair_id": "42", "span_id": "ex_064", "note": "one production anecdote elevated to proof-of-concept for the artist-first model"},
+        {"pair_id": "85", "span_id": "ex_021", "note": "headshot-disparity statistic elevated into the structural justification argument"}
+      ],
+      "pilot_labels": ["05:concrete_detail_as_structural_change_symbol", "42:elevated_operational_detail_to_governing_principle", "85:framed_narrow_case_as_broader_issue", "85:repositioned_statistical_gap_as_justification"]
+    },
+    {
+      "name": "narrative_synthesis",
+      "definition": "Combine scattered observations into a cohesive argument or arc: impose chronology on fluid notes, build scene/context leads from fragments, shape survival/return arcs, synthesize dual claims into a closing argument.",
+      "change_from_spec": "kept; absorbs scene-setting leads and timeline linearization (structural moves on interview content, distinct from contextual_framing which imports material beyond the interview)",
+      "exemplars": [
+        {"pair_id": "42", "span_id": "ex_024", "note": "'nearly not reaching 40' used as the pivot of a survival-and-reinvention arc"},
+        {"pair_id": "84", "span_id": "ex_047", "note": "school/public/cross-audience observations synthesized into the dual-appeal closing argument"}
+      ],
+      "pilot_labels": ["01:built_contextual_lead_from_scattered_facts", "05:linearized_scattered_timeline", "42:framed_survival_narrative_arc", "42:recontextualized_founder_legacy_through_return", "84:scene_setting_narrative_frame", "84:synthesis_of_dual_audience_appeal"]
+    },
+    {
+      "name": "selective_compression",
+      "definition": "Decide what to keep and what to drop: compress walkthroughs/lineages/anecdotes into highlights, omit off-focus material, foreground one rationale over another. The selection/omission side of editing.",
+      "change_from_spec": "NEW (not in SPEC §3's ten) — 6 of 30 pilot labels are keep/drop/foreground moves; SPEC's ten all describe interpretive moves and none cover selection",
+      "exemplars": [
+        {"pair_id": "01", "span_id": "ex_057", "note": "room-by-room walkthrough spans compressed to standout objects"},
+        {"pair_id": "01", "span_id": "ex_025", "note": "Constantine/Helena backstory + Mount Vernon analogy dropped"},
+        {"pair_id": "42", "span_id": "ex_049", "note": "multi-year succession history compressed to two paragraphs"},
+        {"pair_id": "42", "span_id": "ex_101", "note": "education-programming notes omitted to keep focus"},
+        {"pair_id": "84", "span_id": "ex_013", "note": "audience-interaction anecdotes selected; others omitted"}
+      ],
+      "pilot_labels": ["01:compressed_gallery_walkthrough_into_highlights", "01:dropped_historical_preamble", "42:compressed_leadership_lineage", "42:omitted_education_programming_to_maintain_focus", "84:narrative_arc_via_anecdote_selection", "85:elevated_artistic_rationale_over_logistics"]
+    },
+    {
+      "name": "contextual_framing",
+      "definition": "Bring in material beyond the interview to frame the piece: institutional history, historical precedent, concurrent exhibitions, credential scaffolds, mission angles. Marks where the article's support comes from the author's own research, not the source.",
+      "change_from_spec": "NEW (not in SPEC §3's ten) — 5 of 30 pilot labels are beyond-source supplementation; pairs with thin interviews (84, 85) show it is a distinct, high-value operation for provenance",
+      "exemplars": [
+        {"pair_id": "01", "span_id": "ex_011", "note": "concurrent 'Myth and Marble' show introduced as contrast, absent from notes"},
+        {"pair_id": "05", "span_id": "ex_041", "note": "scattered career references assembled into a credential paragraph"}
+      ],
+      "pilot_labels": ["01:added_contrast_with_companion_exhibition", "05:constructed_credential_scaffold", "84:institutional_history_padding", "84:literacy_mission_framing", "85:added_historical_context_to_normalize_practice"]
+    }
+  ],
+  "dropped_from_spec": [
+    {"name": "contradiction_discovery", "rationale": "0/30 pilot labels; no conflict-between-statements move observed in the 5 pilot pairs", "revival_rule": "re-add if step-6 corpus extraction's open-label 'other' bucket surfaces it"},
+    {"name": "causal_reconstruction", "rationale": "0/30 pilot labels; causal connective moves were absorbed by perspective_reversal/generalization in the pilot", "revival_rule": "re-add via step-6 'other' bucket"},
+    {"name": "implication_discovery", "rationale": "0/30 pilot labels; no unstated-consequence moves observed", "revival_rule": "re-add via step-6 'other' bucket"},
+    {"name": "counterargument", "rationale": "0/30 pilot labels; the closest label (85 elevated_artistic_rationale_over_logistics) is prioritization, i.e. selective_compression", "revival_rule": "re-add via step-6 'other' bucket"}
+  ],
+  "notes": [
+    "Pilot is 5/58 pairs; dropped ops may reappear corpus-wide. Step-6 extraction must allow an 'other_operation' escape with the quote recorded, logged for a taxonomy patch rather than force-fitted.",
+    "Every exemplar span_id was verified to exist in data/derived/segments.jsonl (pair-matched). Labels whose evidence came from beyond the interview (84's two context labels, 85's historical-context label) cited no span ids — legitimately model_inferred material; exemplars use span-backed labels.",
+    "qa-format pilot pair (05) has only two first-class spans, so several of its labels cite the same span; span-level exemplar granularity is weak for qa pairs — extraction tiering should not assume fine spans."
+  ]
+}

@@ -69,15 +69,22 @@ def style_profile(
     pair: Annotated[
         list[str], typer.Option("--pair", help="Pair id(s) to profile; default: all.")
     ] = None,
+    layer: Annotated[
+        str,
+        typer.Option("--layer", help="Which layer(s): lexical | syntactic | all."),
+    ] = "all",
     dry_run: Annotated[
         bool, typer.Option("--dry-run", help="Compute profiles; write nothing.")
     ] = False,
 ) -> None:
-    """Phase 1: Layer 1 lexical style profiles (SPEC §11, docs/PLAN.md steps 3+5)."""
+    """Phase 1: Layer 1+2 style profiles (SPEC §11, docs/PLAN.md steps 3–5)."""
     import json as _json
 
     from byline.style.lexical import build_lexical_profile, load_titles
     from byline.style.store import write_profile
+
+    if layer not in {"lexical", "syntactic", "all"}:
+        raise typer.BadParameter("--layer must be lexical, syntactic, or all")
 
     wanted = set(pair) if pair else None
     titles = load_titles(segments)
@@ -91,18 +98,28 @@ def style_profile(
         if wanted and pair_id not in wanted:
             continue
         records = [_json.loads(line) for line in jsonl.read_text(encoding="utf-8").splitlines()]
-        profile = build_lexical_profile(
-            records,
+        kwargs = dict(
             pair_id=pair_id,
             side=side,
             source=stem + ".txt",
-            title=titles.get(pair_id) if side == "article" else None,
         )
-        if not dry_run:
-            path = write_profile(profile, out)
-            typer.echo(f"wrote {path}")
-        written += 1
-    typer.echo(f"style-profile (lexical): {written} profiles{' (dry-run)' if dry_run else ''}")
+        profiles = []
+        if layer in {"lexical", "all"}:
+            profiles.append(
+                build_lexical_profile(
+                    records, title=titles.get(pair_id) if side == "article" else None, **kwargs
+                )
+            )
+        if layer in {"syntactic", "all"}:
+            from byline.style.syntactic import build_syntactic_profile
+
+            profiles.append(build_syntactic_profile(records, **kwargs))
+        for profile in profiles:
+            if not dry_run:
+                path = write_profile(profile, out)
+                typer.echo(f"wrote {path}")
+            written += 1
+    typer.echo(f"style-profile ({layer}): {written} profiles{' (dry-run)' if dry_run else ''}")
 
 
 @app.command()

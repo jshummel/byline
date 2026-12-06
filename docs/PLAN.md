@@ -41,7 +41,7 @@ Steps:
       sentence, tokens, POS, deps) (verify: 116 JSONL files; pair 01 article sentences have POS tags)
 - [x] 3. `style/lexical.py` + tests on pair 01 (verify: profile JSON has TTR, top verbs/adj, signature n-grams;
       "Metaphor: literal" title detected where present)
-- [ ] 4. `style/syntactic.py` + tests on pair 01 (verify: quote-integration idioms surface actual attributions
+- [x] 4. `style/syntactic.py` + tests on pair 01 (verify: quote-integration idioms surface actual attributions
       from pair 01's article; sentence-length stats plausible)
 - [ ] 5. Corpus-wide run: profiles for all 58 articles (+ interview shorthand docs) (verify: 58 profile JSONs;
       spot-check 3 pairs against manual reading)

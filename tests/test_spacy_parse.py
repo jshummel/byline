@@ -35,6 +35,10 @@ def test_parse_document_has_pos_and_deps(nlp):
     # a determiner/noun/verb shape shows up somewhere in the sentence pair
     pos_tags = {t["pos"] for r in records for t in r["tokens"]}
     assert {"DET", "NOUN", "VERB"} <= pos_tags
+    # every token carries a sentence-relative head index (step 4 addition)
+    for r in records:
+        for t in r["tokens"]:
+            assert 0 <= t["head"] < len(r["tokens"])
 
 
 def test_parse_document_empty_text(nlp):

@@ -85,3 +85,12 @@
 - State: step 3 ticked. Uncommitted for user review.
 - Next: Phase 1 step 4 — `style/syntactic.py` (Layer 2: POS sequences, sentence length, subordination, active/passive, openings, quote-integration idioms) + tests on pair 01.
 - Open questions: none new.
+
+## 2026-12-05 (14)
+- Done: Phase 1 step 4 — Layer 2 syntactic profile. `src/byline/style/syntactic.py` (POS bigrams/trigrams, sentence-length dist + buckets, subordination deps relcl/advcl/ccomp/acl/xcomp/csubj, active/passive via auxpass, sentence openings + question share, punctuation counts, quote-integration idiom: quote spans via smart/straight quotes, attribution verbs detected only OUTSIDE quotes with before/after/around pattern labels and subject guess incl. forward-look for inverted "says Shackelford") + `tests/test_syntactic.py` (6 tests incl. real pair-01 acceptance) + CLI `style-profile --layer lexical|syntactic|all` (default all).
+- Ran `style-profile --pair 01 --layer syntactic`: article mean 30.2 tokens/sentence, passive_ratio 0.375 (12/32), 8 quoted sentences, patterns {quote_first_attribution: 5, unattributed: 3}, top attribution verb "say" x5, subjects {he, Shackelford} — matches manual reading of the article. Interview profile also written.
+- Fixed during work: post-quote segment misclassified as pre when sentence opens with a quote (offset-aware segments); `_find_token` missed "says." (trailing period) — now matches on word forms.
+- Verified: 54 tests pass (6 new); ruff check+format clean; corpus untouched (git status clean).
+- State: step 4 ticked. Uncommitted for user review (plus earlier steps 1–3 uncommitted).
+- Next: Phase 1 step 5 — corpus-wide run (all 58 pairs, both layers; verify 58 article profiles + spot-check 3 pairs).
+- Open questions: none new.

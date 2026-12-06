@@ -65,6 +65,9 @@ def parse_document(text: str, nlp) -> list[dict]:
                         "tag": tok.tag_,
                         "pos": tok.pos_,
                         "dep": tok.dep_,
+                        # sentence-relative head index (additive field, step 4):
+                        # lets style layers resolve e.g. auxpass -> passive verb
+                        "head": tok.head.i - sent.start,
                     }
                     for i, tok in enumerate(sent)
                 ],

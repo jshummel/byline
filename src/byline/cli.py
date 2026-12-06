@@ -960,6 +960,85 @@ def retrieve(
         typer.echo(f"{rank:2d}. pair {h.pair_id} {(h.side or '-'):9s} score={h.score:.3f}  {per}")
 
 
+@app.command("retrieval-demo")
+def retrieval_demo_cmd(
+    source: Annotated[
+        str, typer.Option("--source", help="Source pair id whose article queries the store.")
+    ] = "01",
+    query_side: Annotated[
+        str, typer.Option("--side", help="Which side of the source pair is the query.")
+    ] = "article",
+    indices: Annotated[Path, typer.Option(help="Index directory.")] = Path("data/indices"),
+    holdout: Annotated[Path, typer.Option(help="Holdout config.")] = Path("configs/holdout.json"),
+    weights_path: Annotated[
+        Path, typer.Option("--weights", help="Retrieval weights config.")
+    ] = Path("configs/retrieval_weights.json"),
+    profile: Annotated[str, typer.Option("--profile", help="Weights profile name.")] = "default",
+    top_k: Annotated[int, typer.Option("--top-k", help="Per-channel top-k.")] = 3,
+    hybrid_k: Annotated[int, typer.Option("--hybrid-k", help="Hybrid ranking depth.")] = 5,
+    chains: Annotated[Path, typer.Option(help="Thought chains JSONL (move labels).")] = Path(
+        "data/derived/thought_chains.jsonl"
+    ),
+    records: Annotated[Path, typer.Option(help="Narrative records JSONL (move labels).")] = Path(
+        "data/derived/narrative/narrative.jsonl"
+    ),
+    segments: Annotated[Path, typer.Option(help="segments.jsonl (article titles).")] = Path(
+        "data/derived/segments.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Markdown report output.")] = Path(
+        "outputs/retrieval-demo.md"
+    ),
+) -> None:
+    """Phase 4: cross-topic retrieval demo (SPEC §11 step 15, PLAN step 6)."""
+    from byline.retrieval.demo import DemoError, load_move_labels, render_demo, run_demo
+    from byline.retrieval.hybrid import WeightsConfigError, load_weights
+    from byline.retrieval.store import ChannelMissingError, RetrievalStore
+    from byline.style.lexical import load_titles
+
+    if query_side not in ("article", "interview"):
+        raise typer.BadParameter("--side must be article|interview")
+
+    try:
+        weights = load_weights(weights_path, profile)
+    except WeightsConfigError as e:
+        raise typer.BadParameter(str(e)) from e
+    try:
+        store = RetrievalStore(indices, holdout_path=holdout)
+    except ChannelMissingError as e:
+        raise typer.BadParameter(str(e)) from e
+
+    titles = load_titles(segments) if segments.exists() else {}
+    moves = load_move_labels(chains, records)
+
+    try:
+        result = run_demo(
+            store,
+            weights,
+            source,
+            titles=titles,
+            moves=moves,
+            query_side=query_side,
+            top_k=top_k,
+            hybrid_k=hybrid_k,
+        )
+    except DemoError as e:
+        raise typer.BadParameter(str(e)) from e
+
+    text = render_demo(result)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+
+    flagged = ", ".join(c.pair_id for c in result.flagged) or "none"
+    typer.echo(
+        f"source: pair {result.source_pair} — {result.source_title[:60]}\n"
+        f"channels queried: {', '.join(result.per_channel)}  "
+        f"weights profile: {result.weights_profile}\n"
+        f"transfer candidates: {len(result.transfer_candidates)}; "
+        f"flagged (vocabulary-independent): {flagged}"
+    )
+    typer.echo(f"wrote {out}")
+
+
 @app.command("narrative-report")
 def narrative_report_cmd(
     records: Annotated[

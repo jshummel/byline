@@ -124,12 +124,12 @@ Steps:
       `RetrievalStore.search`). 35 new tests; live acceptance ran: "gold artifacts" semantic-only
       → #1 pair 01 article (Kimbell gold), pair 51 article #7; narrative query → 51/04/01.
       Full check: ruff clean, 306 pass + 5 skips (311 with BYLINE_LIVE=1).
-- [ ] 6. Cross-topic demo (step 15) → `byline retrieval-demo` → `outputs/retrieval-demo.md`:
+- [x] 6. Cross-topic demo (step 15) → `byline retrieval-demo` → `outputs/retrieval-demo.md`:
       vocabulary-independent move transfer across topics, each channel's independent top-3 shown
       side by side, hybrid vs single-channel comparison. (verify: demo renders; acceptance anchor
       met — a pair whose editorial move transfers across a different topic is located and
       documented; user reviews.)
-- [ ] 7. Full check + closeout: `uv run ruff check . && uv run ruff format --check . &&
+- [x] 7. Full check + closeout: `uv run ruff check . && uv run ruff format --check . &&
       uv run pytest -q`; update PLAN/PROGRESS/LESSONS. (verify: clean; corpus untouched.)
 
 Done when: all five channels produce vectors and return sensible results independently;

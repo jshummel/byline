@@ -177,3 +177,8 @@
 - State: **Phase 2 acceptance met** (RQ2 gate closed). 49 thought chains stand as-is; partials (evidence parsimony, interp tiers, narrative granularity, 2 titles) are calibration feedback, not defects.
 - Next: Phase 3 (narrative templates, SPEC §11) — plan-then-implement required; draft plan citing SPEC §11 steps 12+.
 - Open questions: Phase 2 steps 7-8 code still uncommitted (calibration.py, test_calibration.py, cli.py, docs) — user commits. Embedding-based semantic alignment (Phase 4) needs a second llama-server / VRAM decision.
+
+## 2026-12-06 (9) — PHASE 3 STEPS 1-2: schema + deterministic metrics (committed on user request)
+- Done: `narrative/schema.py` (NarrativeRecord + validate_record; 11 tests) and `narrative/metrics.py` (deterministic pacing/quote-density/opening/conclusion from segments+parse; 10 tests incl. pair-01 acceptance: 32 sents / 8 paired-quote / mean 30.2 tok; lede-as-title 30/84/85 → no title, lede sentences counted as unmatched not dropped). Full check green (ruff + 170 passed).
+- Deviation: user explicitly asked to commit+push (standing rule is user-commits; this was a direct instruction, scoped to steps 1-2 only). Commit 04b738e pushed to master. `spikes/` still untracked — decision pending.
+- Next: step 3 — template config via open-label pilot (5 diverse pairs, thinking-off, shared llama-server); needs server up.

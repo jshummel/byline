@@ -39,7 +39,7 @@ Steps:
       original→normalized paths (verify: 116 files written; `diff` of a sample pair shows only line-ending deltas)
 - [x] 2. `parse` command: spaCy-parse all interviews + articles into `data/derived/parse/` (one JSONL per doc:
       sentence, tokens, POS, deps) (verify: 116 JSONL files; pair 01 article sentences have POS tags)
-- [ ] 3. `style/lexical.py` + tests on pair 01 (verify: profile JSON has TTR, top verbs/adj, signature n-grams;
+- [x] 3. `style/lexical.py` + tests on pair 01 (verify: profile JSON has TTR, top verbs/adj, signature n-grams;
       "Metaphor: literal" title detected where present)
 - [ ] 4. `style/syntactic.py` + tests on pair 01 (verify: quote-integration idioms surface actual attributions
       from pair 01's article; sentence-length stats plausible)

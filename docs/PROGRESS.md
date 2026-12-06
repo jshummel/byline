@@ -76,3 +76,12 @@
 - State: step 2 ticked. Uncommitted for user review.
 - Next: Phase 1 step 3 — `style/lexical.py` (Layer 1 profile: TTR, freq/distribution, verbs/adj, signature n-grams, formality markers, "Metaphor: literal" title detection) + tests on pair 01.
 - Open questions: none new.
+
+## 2026-12-05 (13)
+- Done: Phase 1 step 3 — Layer 1 lexical profile. `src/byline/style/lexical.py` (TTR, hapaxes ratio, mean token length, top content words, top verb/adj lemmas, signature content n-grams count>=2, formality markers, "Metaphor: literal" title-pattern split; spaCy static stopword list, no model load) + `src/byline/style/store.py` (layer-specific `data/derived/style/{pair}-{side}-{layer}.json`) + CLI `style-profile` (`--pair`, `--dry-run`) + `tests/test_lexical.py` (9 tests incl. real pair-01 acceptance test, skipped if parse data absent).
+- Ran `style-profile --pair 01`: article TTR 0.731, gold/silver/holy lexicon on top, title convention `metaphor_colon_literal` ("A Prayer in Gold" | literal part); interview profile also written (no title by design).
+- Test-side corrections caught by running: rounding tolerance (module rounds to 4 dp) and "it" is third person, not first (module was right, test wrong).
+- Verified: 48 tests pass (9 new); ruff check+format clean; corpus untouched. Figurative-language detection beyond title convention deliberately NOT implemented (needs model; PLAN keeps step deterministic).
+- State: step 3 ticked. Uncommitted for user review.
+- Next: Phase 1 step 4 — `style/syntactic.py` (Layer 2: POS sequences, sentence length, subordination, active/passive, openings, quote-integration idioms) + tests on pair 01.
+- Open questions: none new.

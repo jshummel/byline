@@ -57,6 +57,54 @@ def manifest(
     typer.echo(f"wrote {len(rows)} rows -> {out}")
 
 
+@app.command("style-profile")
+def style_profile(
+    parse_dir: Annotated[Path, typer.Option(help="Parse JSONL dir (from `byline parse`).")] = Path(
+        "data/derived/parse"
+    ),
+    segments: Annotated[Path, typer.Option(help="segments.jsonl (for title spans).")] = Path(
+        "data/derived/segments.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Profile output dir.")] = Path("data/derived/style"),
+    pair: Annotated[
+        list[str], typer.Option("--pair", help="Pair id(s) to profile; default: all.")
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Compute profiles; write nothing.")
+    ] = False,
+) -> None:
+    """Phase 1: Layer 1 lexical style profiles (SPEC §11, docs/PLAN.md steps 3+5)."""
+    import json as _json
+
+    from byline.style.lexical import build_lexical_profile, load_titles
+    from byline.style.store import write_profile
+
+    wanted = set(pair) if pair else None
+    titles = load_titles(segments)
+    written = 0
+    for jsonl in sorted(parse_dir.glob("*.jsonl")):
+        stem = jsonl.stem  # NN-side-...
+        parts = stem.split("-", 2)
+        if len(parts) < 2 or not parts[0].isdigit():
+            raise typer.BadParameter(f"unexpected parse filename: {jsonl.name}")
+        pair_id, side = parts[0], parts[1]
+        if wanted and pair_id not in wanted:
+            continue
+        records = [_json.loads(line) for line in jsonl.read_text(encoding="utf-8").splitlines()]
+        profile = build_lexical_profile(
+            records,
+            pair_id=pair_id,
+            side=side,
+            source=stem + ".txt",
+            title=titles.get(pair_id) if side == "article" else None,
+        )
+        if not dry_run:
+            path = write_profile(profile, out)
+            typer.echo(f"wrote {path}")
+        written += 1
+    typer.echo(f"style-profile (lexical): {written} profiles{' (dry-run)' if dry_run else ''}")
+
+
 @app.command()
 def parse(
     raw: Annotated[Path, typer.Option(help="Normalized-copy dir (input).")] = Path("data/raw"),

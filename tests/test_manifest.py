@@ -3,11 +3,12 @@
 from byline.ingest.manifest import (
     Pair,
     build_row,
-    byline_verdict,
+    byline_position,
     classify_format,
     extract_date,
     scan_pairs,
     title_convention,
+    truncation_verdict,
 )
 
 NOTES_TEXT = """George Shackelford, Kimbell deputy director
@@ -48,21 +49,16 @@ def test_classify_verify_when_ambiguous():
     assert classify_format(text, "07-interview-mystery.txt") == "verify"
 
 
-def test_byline_at_end_is_complete():
-    text = "Body of the article.\n\nMore body.\n\n— LINDSEY WILSON\n"
-    assert byline_verdict(text) == (True, "complete")
+def test_byline_position_classes():
+    assert byline_position("Body.\n\nMore body.\n\n— LINDSEY WILSON\n") == "at_end"
+    assert byline_position("— LINDSEY WILSON\n\nBody one.\nBody two.\nBody three.\n") == "in_body"
+    assert byline_position("Body of the article.\n") == "missing"
 
 
-def test_byline_missing_is_verify():
-    text = "Body of the article that stops mid-thought.\n"
-    assert byline_verdict(text) == (False, "verify")
-
-
-def test_byline_not_at_end_is_verify_but_confirmed():
-    text = "— LINDSEY WILSON\n\nBody line one.\nBody line two.\nBody line three.\n"
-    confirmed, verdict = byline_verdict(text)
-    assert confirmed is True
-    assert verdict == "verify"
+def test_truncation_verdict_checks_final_line():
+    assert truncation_verdict("Body.\n\nA clean closing quote.”\n") == "not_truncated"
+    assert truncation_verdict("Body.\n\nand then the text just stops") == "verify"
+    assert truncation_verdict("") == "verify"
 
 
 def test_extract_date_from_header():
@@ -99,8 +95,23 @@ def test_build_row_end_to_end(tmp_path):
     row = build_row(tmp_path, Pair("01", "01-interview-k notes.txt", "01-article-k.txt"))
     assert row.pair_id == "01"
     assert row.interview_format == "notes"
-    assert row.article_complete == "complete"
+    assert row.byline_position == "at_end"
+    assert row.truncation == "not_truncated"
     assert row.author_confirmed is True
     assert row.date == "1-6-26"
     assert row.held_out is False
     assert row.audit_flags == []
+
+
+def test_human_verdicts_override_heuristics(tmp_path):
+    """Pairs in HUMAN_FORMAT_VERDICTS get the confirmed class, not the heuristic."""
+    from byline.ingest.manifest import HUMAN_FORMAT_VERDICTS
+
+    pid = next(iter(HUMAN_FORMAT_VERDICTS))
+    # A 1-question file would classify as ``verify`` heuristically
+    (tmp_path / f"{pid}-interview-mystery.txt").write_text(
+        "Some material.\nDo you have a question?\nMore text.\nA fourth line.\n"
+    )
+    (tmp_path / f"{pid}-article-x.txt").write_text("Head.\n\nBody ends clean.\n")
+    row = build_row(tmp_path, Pair(pid, f"{pid}-interview-mystery.txt", f"{pid}-article-x.txt"))
+    assert row.interview_format == HUMAN_FORMAT_VERDICTS[pid]

@@ -30,3 +30,29 @@
 - QA prompt classification audited over all 19 qa files: dash/numbered/interrogative-inversion + short-fragment rules; residual mislabels are conservative (answer text never lost, only prompt-exclusion may be wrong).
 - Next: Phase 0 step 4 (permissions answer needed from user), then Phase 1 (spaCy en_core_web_sm — ask first).
 - Open questions: scaffold+manifest+segmentation all still uncommitted (user commits); 4 verify-format interviews (30, 50, 55, 58) segmented line-based with `format_uncertain` flag — needs human look.
+
+## 2026-12-05 (6)
+- Done: Generated `outputs/review-phase0-flags.md` — human-review sheet for all Phase 0 flagged pairs, with verbatim excerpts inline: A) 4 verify-format interviews (30/50/55/58, first 15 lines each), B) 7 author-unconfirmed pairs (13/26/47/68/83/84/85, byline area each), C) 21 article-completeness `verify` pairs (last 5 lines each, repair/truncate/exclude options per SPEC §13 risk #8), D) 25 no_date_in_header flags (informational). 32 pair entries, checkbox verdict fields throughout.
+- State: File is git-ignored (outputs/, contains corpus excerpts — same policy as evals sheets). Corpus untouched (116 files). No code changes; no tests affected.
+- Next: user fills in verdicts → update manifest (interview_format, author_confirmed, article_complete) → Phase 0 done → Phase 1 (spaCy en_core_web_sm download — ask first). Phase 0 step 4 permissions answer still outstanding.
+- Open questions: same as (5) plus: does no_date_in_header (25 pairs) matter for the plan, or can it stay informational?
+
+## 2026-12-05 (7)
+- Done: LLM best-guess pass on the review file (user asked agent to fill verdicts instead of blanks). Read all 4 verify-format interviews + checked endings/bylines of the 21 completeness-flagged + 7 author-flagged articles. Verdicts written into `outputs/review-phase0-flags.md` with confidence levels: A) all 4 format-verify pairs = `notes` (30/55 question-prompted shorthand, 50 boilerplate+narrative, 58 plan-block+notes; no answers-only class needed → no segmentation code change); B) 84/85 LIKELY yes-Wilson (actx `_wilson` filenames), 13/26/47/68/83 UNRESOLVED (no byline text or filename hint); C) all 21 NOT truncated — every article ends in a clean closing sentence; discovered `article_complete` flag conflates byline-position with truncation (manifest.py `byline_verdict`), real truncation check passes.
+- State: Review file rewritten with guesses + confirm checkboxes; manifest NOT yet updated (awaits user confirm). Corpus untouched.
+- Next: user confirms/corrects guesses → update manifest → Phase 0 done. Remaining genuinely-human items: authorship of 13/26/47/68/83 (could web-search published bylines if user wants), Phase 0.4 permissions.
+- Open questions: fix `byline_verdict` semantics (separate `truncation` from `byline_position` fields) when folding verdicts? — schema question, ask user.
+
+## 2026-12-05 (8) — PHASE 0 COMPLETE (except step 4 permissions)
+- Done: User confirmed review-file guesses; asked for web-search byline verification. All 5 unresolved authorships (13/26/47/68/83) verified as Lindsey Wilson on artsandculturetx.com (titles+dates match corpus files); 84/85 user-confirmed via actx `_wilson` filename. **author_confirmed 58/58.** Schema change (user-approved): `article_complete` split into `byline_position` (at_end 37 / in_body 14 / missing 7) + `truncation` (not_truncated 58/58); `byline_verdict` → `byline_position` + `truncation_verdict` (trailing byline line excluded from truncation check). Human verdicts live in `manifest.HUMAN_FORMAT_VERDICTS` / `HUMAN_AUTHOR_CONFIRMED` (provenance in code comment); `build_segments` now applies them too.
+- Regenerated: manifest.jsonl (formats: notes 39 / qa 19 — no more verify; zero format_uncertain) and segments.jsonl + byline.db (3479 spans, flags now empty; the 239 previously-unlabeled spans classified by notes rules).
+- Verified: 24 tests pass (2 new: truncation verdict, human-verdict override), ruff check+format clean, corpus untouched (116 files).
+- State: **Phase 0 acceptance met** — 58/58 pairs, every pair has a format class and a truncation verdict, corpus untouched. Review file marked RESOLVED with resolution log.
+- Next: Phase 0 step 4 (permissions — user answer only), then Phase 1 (spaCy en_core_web_sm — ask first).
+- Open questions: permissions (step 4); spaCy download OK? Everything still uncommitted — user commits.
+
+## 2026-12-05 (9)
+- Done: spaCy `en_core_web_sm` 3.8.0 installed (user-approved; venv-only rule confirmed: global python3 cannot import it). Pinned in pyproject.toml as direct-URL dep so `uv sync` keeps it (added `allow-direct-references` for hatchling); `uv sync` + smoke test (`spacy.load` + POS/dep parse on corpus-style sentence) verified. Lesson recorded in LESSONS.md. Explained Phase 0.4 permissions to user (local research vs distributable products, SPEC §13 #6).
+- State: Phase 1 dependency ready. 24 tests pass, ruff clean.
+- Next: user answers permissions question (step 4); then plan Phase 1 (plan-then-implement: lexical + syntactic profile, SPEC §11 steps 5-7).
+- Open questions: permissions verdict pending; everything uncommitted — user commits.

@@ -27,3 +27,11 @@
 - Decision: Commands in AGENTS.md marked unverified until scaffolding exists; skills kept (code will follow the spec) but write-tests/investigate-bug procedures are provisional.
 - Alternatives considered: Pruning code-oriented skills (rejected — SPEC §11 commits to building the pipeline).
 - Consequences: Re-run evolve-kit after the first scaffold so commands become verified.
+
+## 2026-12-05: Corpus permissions cleared by author's spouse (Phase 0.4 sign-off)
+- Status: accepted
+- Context: SPEC §13 risk #6 required confirming the right to process the corpus before Phase 1.
+- Decision: User is married to Lindsey Wilson (author of the articles under study) and holds her explicit permission
+  for this research. Local processing AND authorizing future use of corpus-derived material are cleared.
+- Consequences: The "ask before publishing corpus text" boundary is lifted for research outputs the user produces;
+  repo hygiene (corpus git-ignored, derived data regenerable) stays unchanged.

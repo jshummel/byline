@@ -26,6 +26,16 @@ _BYLINE_RE = re.compile(r"lindsey\s+wilson", re.IGNORECASE)
 # "Name notes", "Name interview" style header lines
 _NOTES_HEADER_RE = re.compile(r"(?i)\bnotes\b")
 _QUESTION_RE = re.compile(r"\?\s*$")
+# Sentence/quote-ending punctuation; a final line lacking these may be truncated
+_TERMINAL_RE = re.compile(r"[.!?…'\"”’)\u2019]")
+
+# Human-confirmed verdicts (review: outputs/review-phase0-flags.md, user-confirmed
+# 2026-12-05). Format: the 4 ``verify`` interviews are question-prompted/narrative
+# shorthand notes (read in full; no answers-only file). Authorship: pairs 13/26/47/
+# 68/83 bylines verified on artsandculturetx.com (web search 2026-12-05); pairs
+# 84/85 confirmed by user from the actx ``_wilson`` filename convention.
+HUMAN_FORMAT_VERDICTS = {"30": "notes", "50": "notes", "55": "notes", "58": "notes"}
+HUMAN_AUTHOR_CONFIRMED = {"13", "26", "47", "68", "83", "84", "85"}
 
 
 @dataclass
@@ -55,7 +65,8 @@ class ManifestRow:
     venue: str | None
     exhibition: str | None
     article_words: int
-    article_complete: str
+    byline_position: str  # at_end | in_body | missing
+    truncation: str  # not_truncated | verify (heuristic can't confirm)
     title_convention: str
     held_out: bool
     audit_flags: list[str] = field(default_factory=list)
@@ -101,19 +112,31 @@ def classify_format(interview_text: str, filename: str) -> str:
     return "verify"
 
 
-def byline_verdict(article_text: str) -> tuple[bool, str]:
-    """Return (author_confirmed, article_complete verdict).
+def byline_position(article_text: str) -> str:
+    """Where the author byline sits: ``at_end`` (last 3 lines), ``in_body``, ``missing``."""
+    lines = [ln for ln in article_text.splitlines() if ln.strip()]
+    tail = lines[-3:] if lines else []
+    if any(_BYLINE_RE.search(ln) for ln in tail):
+        return "at_end"
+    if _BYLINE_RE.search(article_text):
+        return "in_body"
+    return "missing"
 
-    ``complete`` requires the byline within the last 3 non-empty lines;
-    a byline elsewhere (or missing) yields ``verify``.
+
+def truncation_verdict(article_text: str) -> str:
+    """Heuristic truncation check: does the last non-empty line end cleanly?
+
+    ``not_truncated`` requires terminal punctuation on the final line; otherwise
+    ``verify`` (flagged for human review — the manifest must not assert truncation
+    it did not confirm). 2026-12-05 review: all previously flagged pairs pass.
     """
     lines = [ln for ln in article_text.splitlines() if ln.strip()]
-    found_anywhere = bool(_BYLINE_RE.search(article_text))
-    tail = lines[-3:] if lines else []
-    found_at_end = any(_BYLINE_RE.search(ln) for ln in tail)
-    if found_at_end:
-        return True, "complete"
-    return found_anywhere, "verify"
+    # a trailing byline line says nothing about truncation; judge the prose before it
+    while lines and _BYLINE_RE.search(lines[-1]):
+        lines.pop()
+    if not lines:
+        return "verify"
+    return "not_truncated" if _TERMINAL_RE.search(lines[-1]) else "verify"
 
 
 def extract_date(interview_text: str) -> str | None:
@@ -136,8 +159,12 @@ def build_row(corpus_dir: Path, pair: Pair) -> ManifestRow:
     interview_text = (corpus_dir / pair.interview_file).read_text(encoding="utf-8")
     article_text = (corpus_dir / pair.article_file).read_text(encoding="utf-8")
 
-    fmt = classify_format(interview_text, pair.interview_file)
-    author_confirmed, complete = byline_verdict(article_text)
+    fmt = HUMAN_FORMAT_VERDICTS.get(
+        pair.pair_id, classify_format(interview_text, pair.interview_file)
+    )
+    position = byline_position(article_text)
+    truncation = truncation_verdict(article_text)
+    author_confirmed = position != "missing" or pair.pair_id in HUMAN_AUTHOR_CONFIRMED
     date = extract_date(interview_text)
 
     row = ManifestRow(
@@ -155,17 +182,20 @@ def build_row(corpus_dir: Path, pair: Pair) -> ManifestRow:
         venue="verify",
         exhibition="verify",
         article_words=len(article_text.split()),
-        article_complete=complete,
+        byline_position=position,
+        truncation=truncation,
         title_convention=title_convention(article_text),
         held_out=False,
     )
 
     if fmt == "verify":
         row.audit_flags.append("format_uncertain")
-    if not author_confirmed:
+    if position == "missing":
         row.audit_flags.append("byline_missing")
-    elif complete != "complete":
+    elif position == "in_body":
         row.audit_flags.append("byline_not_at_end")
+    if truncation == "verify":
+        row.audit_flags.append("truncation_uncertain")
     if date is None:
         row.audit_flags.append("no_date_in_header")
     return row
@@ -180,12 +210,14 @@ def summarize(rows: list[ManifestRow]) -> str:
     from collections import Counter
 
     fmt = Counter(r.interview_format for r in rows)
-    comp = Counter(r.article_complete for r in rows)
+    trunc = Counter(r.truncation for r in rows)
+    pos = Counter(r.byline_position for r in rows)
     flags = Counter(f for r in rows for f in r.audit_flags)
     lines = [
         f"pairs: {len(rows)}",
         f"formats: {dict(fmt)}",
-        f"article_complete: {dict(comp)}",
+        f"byline_position: {dict(pos)}",
+        f"truncation: {dict(trunc)}",
         f"author_confirmed: {sum(r.author_confirmed for r in rows)}/{len(rows)}",
         f"dates extracted: {sum(r.date is not None for r in rows)}/{len(rows)}",
         f"audit flags: {dict(flags)}",

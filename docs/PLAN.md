@@ -1,51 +1,55 @@
-# Plan: Phase 0 step 3 — format-adaptive segmentation with stable span IDs
+# Plan: Phase 1 — Normalization, parsing, and lexical + syntactic style profiles (SPEC §11 steps 5–7, §3 Layers 1–2, §6.3)
 
-Goal: Segment every interview (format-adaptive: Q&A blocks / line-based notes) and every article
-(paragraph passages) into stable span-ID'd excerpts/passages, written to `data/derived/segments.jsonl`
-+ a SQLite `spans` table (SPEC §11 Phase 0 step 3, §4.2 v1.2 offsets).
-Out of scope: semantic `source_section` labeling beyond clear structural patterns (press_boilerplate vs
-author_shorthand is a Phase 2 semantic pass), alignment (Phase 2), permissions sign-off (step 4),
-spaCy/sentence segmentation (Phase 1), any LLM calls.
+Goal: Turn the 58-pair corpus into (a) normalized text in `data/raw/`, (b) spaCy-parsed sentence/token data,
+(c) per-document and corpus-wide style profiles for Layer 1 (lexical) and Layer 2 (syntactic) stored under
+`data/derived/style/`, and (d) deterministic structural vectors (§6.3: hashed POS-ngram and signature-gram
+bags) in `data/indices/` — the model-free retrieval substrate for RQ1.
 
-Approach: Pure-Python, deterministic (stdlib only — no new deps). Span IDs follow the pair-01
-experiment convention: `ex_NNN` / `pass_NNN` where NNN is the source line number (verified:
-`ex_015` ↔ notes line 15, `pass_008` ↔ article line 8). Q&A files segment on question lines
-(`—...?` pattern): each question is a `question_prompt` excerpt, the following block is one
-`qa_answer` excerpt. Notes files use non-empty lines as excerpt units, with `header` (leading block
-before first blank line) and `question_prompt` (lines ending "?") labeled structurally; everything
-else is `author_shorthand` (boilerplate detection deferred — press copy in notes is formal prose
-indistinguishable from shorthand by regex without false positives; LESSONS: pair 01 boilerplate).
-Articles segment on blank-line-separated paragraphs (corpus articles are one line per paragraph, so
-passage number == start line); first line labeled `title` when a second line follows. Files with
-`interview_format == "verify"` fall back to line-based segmentation + `format_uncertain` flag rather
-than being skipped. Rejected: spaCy sentence segmentation (model not installed; Phase 1 owns it);
-LLM-assisted segmentation (no llama-server; Phase 0 must be deterministic); separate DB-per-pair
-(one `spans.db` is simpler and pairs are queryable via `pair_id` column).
+Out of scope: thought chains (Phase 3), embeddings (Phase 4), retrieval evaluation (Phase 5), narrative
+layer (Layer 4), any LLM calls, any change to `corpus/` (read-only).
+
+Approach: Reuse the existing ingest/segment modules as the pattern: a small pure-python extractor module per
+layer + a store module + CLI commands, each step tested against pair 01 first. spaCy `en_core_web_sm` parses
+article text and interview `author_shorthand`/`qa_answer` lines (segments already identify span roles).
+Style features are computed from parsed spans only — no heuristics on raw bytes beyond normalization.
+Rejected: computing features on the fly at query time (spec wants persisted profiles + vectors);
+transformer-based features (violates §9 stack gate; §6.3 explicitly wants model-free vectors first).
 
 Files to touch:
-- src/byline/segment/segments.py — new: segmentation logic (interview qa/notes, article passages)
-- src/byline/segment/store.py — new: SQLite writer + schema (stdlib sqlite3)
-- src/byline/cli.py — add `segment` command (JSONL + SQLite outputs, `--dry-run`)
-- tests/test_segments.py — new: behavior tests on real corpus fixtures (pairs 01 notes, 02 qa, article 01)
-- data/derived/segments.jsonl — generated output
-- data/derived/byline.db — generated SQLite
-- docs/PLAN.md, docs/PROGRESS.md, docs/LESSONS.md — close-out
+- `src/byline/ingest/normalize.py` (new) — corpus → `data/raw/` normalized copies (BOM, line endings, CRLF)
+- `src/byline/parse/spacy_parse.py` (new) — run en_core_web_sm over documents; persist sentence/token POS/dep data
+- `src/byline/style/lexical.py` (new) — Layer 1: freq/distribution, TTR, verbs/adjectives, signature n-grams,
+  formality markers, title-pattern ("Metaphor: literal") detection
+- `src/byline/style/syntactic.py` (new) — Layer 2: POS sequences, sentence-length dist, subordination,
+  active/passive, sentence openings, quote-integration idioms (attributions around direct quotes)
+- `src/byline/style/store.py` (new) — write profiles to `data/derived/style/*.json` + vectors to
+  `data/indices/` (numpy)
+- `src/byline/cli.py` — `normalize`, `parse`, `style-profile`, `build-vectors` commands
+- `tests/test_normalize.py`, `tests/test_lexical.py`, `tests/test_syntactic.py`, `tests/test_vectors.py` (new)
+- `pyproject.toml` — numpy already present; no new deps expected
 
 Risks / unknowns:
-- Q&A question-line shape may vary beyond `—...?` (e.g. pairs 30/50/55/58 are format `verify`);
-  fallback path + audit flags cover this, but a mis-split Q&A block is possible → spot-check summary stats.
-- Notes header extent (how many leading lines are header) is heuristic: use the leading block up to
-  the first blank line; mislabels are cheap (structural only, no meaning asserted).
-- SQLite schema changes later need a migration note; keep schema minimal (span_id PK).
+- Passive-voice detection via spaCy deps is approximate (aux:pass) — validate on a few sentences by hand.
+- 58 small docs → corpus-wide profiles may be noisy; per-document profiles are the unit of record, corpus
+  aggregates are summaries only.
+- spaCy parse time on ~100k words: seconds-to-a-minute; fine.
 
 Steps:
-- [ ] 1. Write src/byline/segment/segments.py + tests/test_segments.py (verify: `uv run pytest -q`)
-- [ ] 2. Write src/byline/segment/store.py (SQLite schema + upsert writer) (verify: pytest)
-- [ ] 3. Add `byline segment` CLI (verify: `uv run byline segment --dry-run` prints per-format stats)
-- [ ] 4. Generate data/derived/segments.jsonl + data/derived/byline.db; sanity: pair 01 ex_015 text ==
-  "Sending this stuff..." and article pass_008 == the "act of faith" passage (verify: jq/python check)
-- [ ] 5. Close-out: full check (`uv run pytest` + `uv run ruff check .`), PROGRESS.md, LESSONS.md
+- [ ] 1. `normalize` command: copy corpus files to `data/raw/` with BOM stripped + LF endings, manifest of
+      original→normalized paths (verify: 116 files written; `diff` of a sample pair shows only line-ending deltas)
+- [ ] 2. `parse` command: spaCy-parse all interviews + articles into `data/derived/parse/` (one JSONL per doc:
+      sentence, tokens, POS, deps) (verify: 116 JSONL files; pair 01 article sentences have POS tags)
+- [ ] 3. `style/lexical.py` + tests on pair 01 (verify: profile JSON has TTR, top verbs/adj, signature n-grams;
+      "Metaphor: literal" title detected where present)
+- [ ] 4. `style/syntactic.py` + tests on pair 01 (verify: quote-integration idioms surface actual attributions
+      from pair 01's article; sentence-length stats plausible)
+- [ ] 5. Corpus-wide run: profiles for all 58 articles (+ interview shorthand docs) (verify: 58 profile JSONs;
+      spot-check 3 pairs against manual reading)
+- [ ] 6. `build-vectors`: hashed POS-ngram bags + signature-gram bags → numpy matrices + id maps in
+      `data/indices/` (verify: nearest-neighbor of each article by quote-integration channel returns a plausible
+      same-genre article; self-similarity = 1)
+- [ ] 7. Full check + closeout: `uv run ruff check . && uv run pytest -q`, update PLAN/PROGRESS (verify: clean)
 
-Done when: `uv run pytest` + `uv run ruff check .` pass; segments.jsonl covers 58/58 pairs
-(every pair has ≥1 interview excerpt and ≥1 article passage); span IDs stable and matching the
-pair-01 experiment convention; corpus untouched (116 files); SQLite queryable by pair_id.
+Done when: all steps ticked; `uv run ruff check .` and `uv run pytest -q` pass; `data/derived/style/` has 58
+article profiles; `data/indices/` has the two vector stores; corpus untouched (`git status` on corpus dir clean);
+work left uncommitted for user review.

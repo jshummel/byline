@@ -34,7 +34,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from byline.ingest.manifest import classify_format, scan_pairs
+from byline.ingest.manifest import HUMAN_FORMAT_VERDICTS, classify_format, scan_pairs
 
 # Line ends a paragraph when it ends with sentence punctuation (incl. quotes).
 _PARA_END_RE = re.compile(r'[.!?…\u201d"\u2019\')\]]\s*$')
@@ -295,7 +295,9 @@ def build_segments(corpus_dir: Path) -> list[Span]:
     for pair in scan_pairs(corpus_dir):
         interview_text = (corpus_dir / pair.interview_file).read_text(encoding="utf-8")
         article_text = (corpus_dir / pair.article_file).read_text(encoding="utf-8")
-        fmt = classify_format(interview_text, pair.interview_file)
+        fmt = HUMAN_FORMAT_VERDICTS.get(
+            pair.pair_id, classify_format(interview_text, pair.interview_file)
+        )
         spans += segment_interview(interview_text, fmt, pair.pair_id, pair.interview_file)
         spans += segment_article(article_text, pair.pair_id, pair.article_file)
     return spans

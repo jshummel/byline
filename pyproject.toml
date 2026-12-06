@@ -8,6 +8,8 @@ dependencies = [
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
     "spacy>=3.7",
+    # spaCy English model (user-approved 2026-12-05); pinned so `uv sync` keeps it in .venv
+    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
     "numpy>=1.26",
     "typer>=0.12",
     "rich>=13.7",
@@ -21,6 +23,10 @@ dev = [
     "pytest>=8.2",
     "ruff>=0.5",
 ]
+
+[tool.hatch.metadata]
+# needed for the en_core_web_sm direct-URL dependency above
+allow-direct-references = true
 
 [build-system]
 requires = ["hatchling"]

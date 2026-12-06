@@ -103,8 +103,12 @@ Steps:
       templates incl. initial_belief/no_template/other_proposed; pacing medians (12 ¶s, 27.5 tok/sent,
       0.23 quote ratio); RQ4 notes + model_inferred provenance caveat; per-pair appendix (49 rows).
       1 percent-formatting bug caught by manual render + regression-tested.
-- [ ] 7. Full check + closeout: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`;
+- [x] 7. Full check + closeout: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`;
       update PLAN/PROGRESS (verify: clean; corpus untouched).
+      — 2026-12-06: done; ruff check + format clean, **209 passed + 2 skipped**; fresh
+      closeout audit re-verified all Done-when data criteria from scratch (49/49 coverage,
+      0 holdout ids, 49/49 re-validate, 0 failures, 11.3 verdict in report); corpus untouched
+      (114 files, git clean). **PHASE 3 COMPLETE.**
 
 Done when: `data/derived/narrative/narrative.jsonl` holds 49 records (one per non-holdout pair),
 100% schema-valid, no holdout ids, all cited span ids exist article-side; template-distribution

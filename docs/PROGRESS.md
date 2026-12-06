@@ -218,3 +218,12 @@
 - State: PLAN step 6 ticked. Only step 7 (full check + closeout) remains — full check already run green as part of this step.
 - Next: step 7 closeout — re-run full check, tick PLAN, confirm "Done when" criteria; then user reviews `outputs/narrative-template-report.md` and commits.
 - Open questions: none new. Carried: whether the "By" paragraph-role quirk warrants a segments change (needs regeneration — ask user first); untracked `spikes/` decision.
+
+## 2026-12-06 (14) — PHASE 3 COMPLETE (step 7 closeout)
+- Full check: ruff check + `ruff format --check` clean; **209 passed + 2 skipped** (live-LLM tests excluded by default).
+- Fresh closeout audit (from-scratch script, not step-6 memory): 49 records = exactly the 49 non-holdout manifest pairs; 0 holdout ids; all 49 re-validate via `validate_record` against paragraph-only span sets + template config; failures file 0 entries; report (13.9 KB) states the risk-11.3 verdict (not triggered, 49.0% < 60%); corpus untouched (114 files, git clean).
+- Note: the audit's own summary line printed "verdict stated: False" — it tested for uppercase "TRIGGERED" which only appears in the warning branch; the actual verdict "**Not triggered.**" IS present (the problems list was empty). Cosmetic bug in the throwaway audit script, not in the report.
+- State: PLAN Phase 3 fully ticked (steps 1–7). SPEC §11 Phase 3 acceptance met: per-article narrative records + template-distribution report with the 11.3 verdict.
+- Committed + pushed at user instruction: step 6 (22dd2d9) + this closeout. `spikes/` still untracked (policy pending).
+- Next: Phase 4 — hybrid retrieval (SPEC §11 steps 14–15). Watch: needs the second llama-server / embedding decision (VRAM) flagged since Phase 2; vector-independent test (reliquaries ↔ dance company) is the acceptance anchor.
+- Open questions carried: "By" paragraph-role quirk → segments change needs regeneration (ask user first); untracked `spikes/`.

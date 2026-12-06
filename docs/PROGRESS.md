@@ -113,3 +113,23 @@
 - Next: Phase 1 step 7 — full check + closeout.
 - Open questions: none new.
 - Addendum (16): user requested commit+push; step-6 work + .gitignore (models/, launch/) committed 08cb86b, pushed to master.
+
+## 2026-12-05 (17) — PHASE 1 COMPLETE
+- Done: Phase 1 step 7 closeout. Full check: `uv run ruff check .` clean, `uv run ruff format --check .` clean (63 files), `uv run pytest -q` → 65 passed. PLAN.md step 7 ticked.
+- Acceptance verified: all 7 plan steps done; `data/derived/style/` has 232 profiles (116 article-side covering all 58 pairs + 116 interview); `data/indices/` has `pos_ngrams.npy` + `signature_ngrams.npy` (116×1024) + JSON row maps; `data/raw/` 116 normalized files; `git status corpus/` clean (corpus untouched).
+- State: working tree clean at closeout (everything committed by user through 3423f1a). No code changes this entry — docs only.
+- Next: Phase 2 (per SPEC §11) — LLM-assisted metadata/thought-chain work; will need llama-server model located/started and a plan (plan-then-implement).
+- Open questions: none new. Phase 0.4 permissions resolved (DECISIONS.md); quote-integration vector channel deferred to Phase 4 decision point.
+
+## 2026-12-06 (1)
+- Done: Spike — shared llama-server for Phase 2. GPU has no headroom for a second server, so Byline will call the harness's own llama-server (127.0.0.1:1234, Qwen4-35B-A3B, parallel 1). `spikes/2026-12-06-shared-llm-server/smoke.py`: ping 0.8s ✅, pair-01 extraction prompt → clean JSON (3 editorial ops, 10.1s) ✅, 5-call batch 3.9s ✅. No collisions/freezes; zero extra VRAM.
+- Gotchas: server thinks by default — small max_tokens → empty replies. Thinking-off requires BOTH `enable_thinking:false` + `reasoning_effort:off` per request (one alone → 500). Model name = full GGUF path. One unexplained 15.7s slow call (template-kwargs change → slot cache churn?).
+- State: FINDINGS.md + DECISIONS.md entry written (provisional). Spike code is throwaway. Nothing else touched; tests unaffected (65 pass before spike, spike adds no src changes). Uncommitted.
+- Next: Phase 2 plan (plan-then-implement): taxonomy trim (step 8) → alignment (step 9) → thought-chain extraction (step 10) using the shared server; decide thinking-on-vs-off on extraction quality.
+- Open questions: does per-request thinking-off churn the slot cache in long batches? (test during Phase 2 build)
+
+## 2026-12-06 (2)
+- Done: Phase 2 steps 1–3. (1) LLM client `common/llm.py` + `.env` pointing at shared 1234 server, `byline llm-ping` (PONG 0.8s), 12 tests incl. BYLINE_LIVE-gated live test. (2) Holdout selected + approved: pairs 06 28 33 53 59 63 75 81 (seed 20261206, configs/holdout.json, DECISIONS entry). (3) String alignment `align/string_align.py` (5-gram index + SequenceMatcher coverage ladder verbatim≥substring / near≥0.85 / paraphrase≥0.55 / thematic≥0.30; tiers author_documented vs model_inferred); `byline align` wrote 6,696 alignments to data/derived/alignments.jsonl; pair-01 acceptance test reproduces all 13 hand alignments (string method stricter than generous hand labels — ex_015 hand near_verbatim is really 0.54 coverage).
+- State: ruff clean, 87 pass + 1 live-skip; corpus untouched.
+- Next: step 4 taxonomy pilot (open-label 5 pairs via LLM), then step 5 schema + pair-01 extraction.
+- Open questions: 6 QA pairs have zero string overlap — extraction will yield thin chains for them (failures file will catch); ex_019 title-span quirk: pass_002 "By" as paragraph (segmentation nit, harmless).

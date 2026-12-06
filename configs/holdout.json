@@ -1,0 +1,29 @@
+{
+  "purpose": "Phase 5 generation PoC holdout (SPEC \u00a711 step 16): interview unseen, article = reference. Pairs listed here must NEVER appear in thought-chain extraction or any library artifact before Phase 5.",
+  "selection_method": "random.Random(20261206).sample(sorted_pair_ids, 8) \u2014 deterministic, seed recorded here",
+  "seed": 20261206,
+  "n": 8,
+  "selected_at": "2026-12-06",
+  "status": "approved 2026-12-06 (user)",
+  "pairs": [
+    "06",
+    "28",
+    "33",
+    "53",
+    "59",
+    "63",
+    "75",
+    "81"
+  ],
+  "holdout_profile": {
+    "06": "a+c Conduit Gallery",
+    "28": "a+c Teatro Dallas",
+    "33": "a+c DMA 'When You See Me'",
+    "53": "a+c Texas Studio Silas Farley",
+    "59": "a+c Jaune Quick-to-See Smith",
+    "63": "a+c Amon Carter indigenous photography",
+    "75": "a+c Chris Ramirez",
+    "81": "a+c intimacy directors (qa-format interview)"
+  },
+  "notes": "7 notes-format + 1 qa-format; all author_confirmed; no actx pairs held out (actx counterexamples stay in the training library). Venue/genre spread is incidental to random selection, not curated."
+}

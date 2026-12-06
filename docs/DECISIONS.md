@@ -35,3 +35,15 @@
   for this research. Local processing AND authorizing future use of corpus-derived material are cleared.
 - Consequences: The "ask before publishing corpus text" boundary is lifted for research outputs the user produces;
   repo hygiene (corpus git-ignored, derived data regenerable) stays unchanged.
+
+## 2026-12-06: Phase 2 uses the shared harness llama-server (127.0.0.1:1234)
+- Status: accepted (provisional pending Phase 2 planning)
+- Context: GPU (24GB) has no headroom for a second model server; SPEC §9.2 is model-agnostic. Spike `spikes/2026-12-06-shared-llm-server/` verified Byline-style calls to the harness's own llama-server work: ping, pair-01 JSON extraction, 5-call batch, no collisions.
+- Decision: Point Byline at `http://127.0.0.1:1234/v1` (model = Qwen4-35B-A3B GGUF path) for Phase 2 LLM calls instead of launching `launch/chat.sh` on 8080. Thinking mode off per request (`enable_thinking:false` + `reasoning_effort:off`) or generous max_tokens; generous client timeouts.
+- Consequences: No 8080 chat server needed; embedding server (8081) still deferred to Phase 4. If sharing causes session freezes, user restarts server and we revisit (e.g., CPU-offloaded E4B on 8080).
+
+## 2026-12-06: Phase 5 holdout pairs selected (8/58, seed 20261206)
+- Status: accepted (user-approved 2026-12-06)
+- Context: Phase 5 requires 8-10 held-out pairs whose interviews are unseen; selection must precede Phase 2 extraction to avoid leakage. Method: random.Random(20261206).sample(sorted ids, 8) — deterministic, uncurated.
+- Decision: Holdout = pairs 06, 28, 33, 53, 59, 63, 75, 81 (configs/holdout.json). 7 notes + 1 qa format; no actx pairs held out.
+- Consequences: These pairs appear in NO thought-chain/alignment-consuming artifact before Phase 5. String alignment (step 3) may cover them (alignment is not chain extraction), but extraction (step 6) must assert exclusion.

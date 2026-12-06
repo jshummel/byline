@@ -30,6 +30,64 @@ def config() -> None:
     typer.echo(f"configured:     {s.is_configured}")
 
 
+@app.command("llm-ping")
+def llm_ping() -> None:
+    """Phase 2: verify the configured llama-server answers a chat completion."""
+    import time
+
+    from byline.common.llm import LLMConfigError, get_client
+
+    s = Settings()
+    try:
+        client = get_client(s)
+    except LLMConfigError as e:
+        raise typer.BadParameter(str(e)) from e
+    t0 = time.time()
+    resp = client.chat.completions.create(
+        model=s.llama_model,
+        messages=[{"role": "user", "content": "Reply with exactly: PONG"}],
+        max_tokens=512,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False, "reasoning_effort": "off"}},
+    )
+    content = (resp.choices[0].message.content or "").strip()
+    typer.echo(f"server: {s.llama_base_url}")
+    typer.echo(f"model:  {s.llama_model}")
+    typer.echo(f"reply:  {content!r} in {time.time() - t0:.1f}s")
+
+
+@app.command()
+def align(
+    segments: Annotated[Path, typer.Option(help="segments.jsonl (from `byline segment`).")] = Path(
+        "data/derived/segments.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Output alignments JSONL.")] = Path(
+        "data/derived/alignments.jsonl"
+    ),
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Align in memory; print summary; write nothing.")
+    ] = False,
+) -> None:
+    """Phase 2: string-align interview field notes to article passages (docs/PLAN.md step 3)."""
+    from collections import Counter
+
+    from byline.align.string_align import align_corpus, write_alignments
+
+    alignments = align_corpus(segments)
+    counts: Counter = Counter()
+    per_pair: Counter = Counter()
+    for pid, al in alignments.items():
+        for a in al:
+            counts[a.match] += 1
+            per_pair[pid] += 1
+        counts["pairs_with_none"] += 0 if al else 1
+    typer.echo(", ".join(f"{k}: {v}" for k, v in sorted(counts.items()) if k != "pairs_with_none"))
+    typer.echo(f"pairs: {len(alignments)}, pairs with no alignment: {counts['pairs_with_none']}")
+    if dry_run:
+        return
+    n = write_alignments(alignments, out)
+    typer.echo(f"wrote {n} alignments -> {out}")
+
+
 @app.command()
 def manifest(
     corpus: Annotated[

@@ -1,64 +1,77 @@
-# Plan: Phase 1 — Normalization, parsing, and lexical + syntactic style profiles (SPEC §11 steps 5–7, §3 Layers 1–2, §6.3)
+# Plan: Phase 2 — Cognitive layer: taxonomy, alignment, thought-chain extraction (SPEC §11 steps 8–11, §3 Layer 3, §4)
 
-Goal: Turn the 58-pair corpus into (a) normalized text in `data/raw/`, (b) spaCy-parsed sentence/token data,
-(c) per-document and corpus-wide style profiles for Layer 1 (lexical) and Layer 2 (syntactic) stored under
-`data/derived/style/`, and (d) deterministic structural vectors (§6.3: hashed POS-ngram and signature-gram
-bags) in `data/indices/` — the model-free retrieval substrate for RQ1.
+Goal: Build the thought-chain library for all **non-holdout** pairs: a trimmed editorial-operation taxonomy,
+per-pair passage alignments (string + LLM-asserted semantic), and per-pair thought chains conforming to schema
+§4.2 v1.2 with provenance tier + confidence on every element — extracted via the **shared** llama-server
+(127.0.0.1:1234, DECISIONS 2026-12-06) — plus a human-calibration sheet for ~10 pairs (RQ2 gate).
 
-Out of scope: thought chains (Phase 3), embeddings (Phase 4), retrieval evaluation (Phase 5), narrative
-layer (Layer 4), any LLM calls, any change to `corpus/` (read-only).
+Out of scope: embedding-based semantic alignment (Phase 4 — no VRAM for the embedding server yet; semantic
+alignment here is LLM-asserted, tiered `model_inferred` until string-verified); narrative templates (Phase 3);
+**any extraction from holdout pairs** (Phase 5 rule, hard); generation/eval; corpus mutation; new deps.
 
-Approach: Reuse the existing ingest/segment modules as the pattern: a small pure-python extractor module per
-layer + a store module + CLI commands, each step tested against pair 01 first. spaCy `en_core_web_sm` parses
-article text and interview `author_shorthand`/`qa_answer` lines (segments already identify span roles).
-Style features are computed from parsed spans only — no heuristics on raw bytes beyond normalization.
-Rejected: computing features on the fly at query time (spec wants persisted profiles + vectors);
-transformer-based features (violates §9 stack gate; §6.3 explicitly wants model-free vectors first).
+Approach: Deterministic string alignment first (normalize smart quotes/case → difflib ratio → match-quality
+buckets verbatim/near_verbatim/paraphrase/thematic), reusing existing span IDs from `segments.jsonl`. Per-pair
+LLM extraction gets (author_shorthand/qa_answer spans, aligned passages, full article) and must emit §4.2 JSON,
+validated by a new pydantic schema; thinking **off** per request (spike recipe: `enable_thinking:false` +
+`reasoning_effort:off`), with generous `max_tokens` fallback if quality demands it (decided in step 5 by
+comparing against the pair-01 gold chain). Pair-01's hand experiment (`experiments/pair01-hand-experiment/`)
+serves as the few-shot gold exemplar. Taxonomy is trimmed from an open-label pilot, not assumed. Rejected:
+embedding semantic alignment (needs 2nd server, deferred); one-shot corpus extraction without taxonomy pilot
+(unvalidated labels); auto-accepting model output without calibration (RQ2 gate).
+
+Holdout: 8 pairs chosen deterministically (random, recorded seed) **before** any extraction, user-approved,
+listed in `configs/holdout.json`; extraction asserts they are excluded.
 
 Files to touch:
-- `src/byline/ingest/normalize.py` (new) — corpus → `data/raw/` normalized copies (BOM, line endings, CRLF)
-- `src/byline/parse/spacy_parse.py` (new) — run en_core_web_sm over documents; persist sentence/token POS/dep data
-- `src/byline/style/lexical.py` (new) — Layer 1: freq/distribution, TTR, verbs/adjectives, signature n-grams,
-  formality markers, title-pattern ("Metaphor: literal") detection
-- `src/byline/style/syntactic.py` (new) — Layer 2: POS sequences, sentence-length dist, subordination,
-  active/passive, sentence openings, quote-integration idioms (attributions around direct quotes)
-- `src/byline/style/store.py` (new) — write profiles to `data/derived/style/*.json` + vectors to
-  `data/indices/` (numpy)
-- `src/byline/cli.py` — `normalize`, `parse`, `style-profile`, `build-vectors` commands
-- `tests/test_normalize.py`, `tests/test_lexical.py`, `tests/test_syntactic.py`, `tests/test_vectors.py` (new)
-- `pyproject.toml` — numpy already present; no new deps expected
+- `.env` (new, git-ignored) + `.env.example` — `LLAMA_BASE_URL=http://127.0.0.1:1234/v1`, `LLAMA_MODEL=<GGUF path>`
+- `src/byline/common/llm.py` (new) — OpenAI client factory + `chat_json()` helper (thinking-off kwargs,
+  timeout, JSON-fence strip, retry-once-on-bad-JSON, typed errors that surface connection failures)
+- `configs/holdout.json` (new) — 8 holdout pair ids + seed + rationale
+- `src/byline/align/string_align.py` (new) — excerpt×passage alignment → `data/derived/alignments.jsonl`
+- `configs/editorial_taxonomy.json` (new) — trimmed operation taxonomy w/ definitions + corpus exemplars
+- `src/byline/editorial/schema.py` (new) — pydantic model of §4.2 v1.2 (incl. v1.2 additive fields)
+- `src/byline/editorial/extract.py` (new) — per-pair extraction prompt + validation + persistence
+- `src/byline/cli.py` — `llm-ping`, `align`, `extract-chain`, `calibration-sheet` commands
+- `tests/test_llm.py`, `tests/test_string_align.py`, `tests/test_editorial_schema.py`,
+  `tests/test_extract.py` (new; live-server tests marked and skipped unless `BYLINE_LIVE=1`)
+- `outputs/review-phase2-calibration.md` (generated, git-ignored) — step 11 sheet
 
 Risks / unknowns:
-- Passive-voice detection via spaCy deps is approximate (aux:pass) — validate on a few sentences by hand.
-- 58 small docs → corpus-wide profiles may be noisy; per-document profiles are the unit of record, corpus
-  aggregates are summaries only.
-- spaCy parse time on ~100k words: seconds-to-a-minute; fine.
+- Thinking-off caused one 15.7s outlier in the spike (slot-cache churn?) — keep kwargs identical across calls;
+  measure per-call latency in step 6; if pathological, switch to thinking-on + max_tokens≥4096.
+- Model JSON validity: pydantic + retry-once; failures are recorded in a failures file, never silently dropped.
+- Alignment thresholds are guesses until validated — step 3 verifies against pair-01's 13 hand alignments.
+- 3 articles have no title span (30/84/85 lede-as-title, LESSONS) — alignment/extraction must not assume a title.
+- Shared-server contention will slow the harness during the ~50-pair run (user accepted; batch ~1 call/pair).
+- Holdout choice is a research decision — user approves the 8 pairs in step 2.
 
 Steps:
-- [x] 1. `normalize` command: copy corpus files to `data/raw/` with BOM stripped + LF endings, manifest of
-      original→normalized paths (verify: 116 files written; `diff` of a sample pair shows only line-ending deltas)
-- [x] 2. `parse` command: spaCy-parse all interviews + articles into `data/derived/parse/` (one JSONL per doc:
-      sentence, tokens, POS, deps) (verify: 116 JSONL files; pair 01 article sentences have POS tags)
-- [x] 3. `style/lexical.py` + tests on pair 01 (verify: profile JSON has TTR, top verbs/adj, signature n-grams;
-      "Metaphor: literal" title detected where present)
-- [x] 4. `style/syntactic.py` + tests on pair 01 (verify: quote-integration idioms surface actual attributions
-      from pair 01's article; sentence-length stats plausible)
-- [x] 5. Corpus-wide run: profiles for all 58 articles (+ interview shorthand docs) (verify: 58 profile JSONs;
-      spot-check 3 pairs against manual reading) — 2026-12-05: 116 article + 116 interview profiles (232);
-      pairs 01/42/85 hand-checked. Bug found+fixed: pairs 30/84/85 have no title line (lede is first line),
-      segmenter labeled it a title span; `_title_pattern` now guards >200-char candidates as `no_title` +
-      `suspected_lede: true` (real headlines run ≤117 chars in this corpus).
-- [x] 6. `build-vectors`: hashed POS-ngram bags + signature-gram bags → numpy matrices + id maps in
-      `data/indices/` (verify: nearest-neighbor of each article returns a plausible same-genre article;
-      self-similarity = 1) — 2026-12-05: `pos_ngrams.npy` + `signature_ngrams.npy` (116×1024 float32,
-      L2-normalized, blake2b signed hashing) + JSON row maps. All 58 articles self-similarity = 1; NN
-      spot-checks plausible (01 Kimbell ↔ 51 Kimbell/63 Amon Carter; 42 Teatro Dallas ↔ 60 Latinx theater
-      0.732 / 28 Teatro Dallas 0.559). `cosine_nn` excludes same-pair rows (leakage guard). Pair-30 article
-      has zero signature n-grams → legitimately all-zero row. Plan's "quote-integration channel" wording
-      folded into the two SPEC-mandated stores (§9.3); a quote-integration vector channel can be added in
-      Phase 4 if RQ1 needs it.
-- [ ] 7. Full check + closeout: `uv run ruff check . && uv run pytest -q`, update PLAN/PROGRESS (verify: clean)
+- [x] 1. LLM client + config: `.env`/`.env.example`, `common/llm.py`, `byline llm-ping`, mocked tests
+      (verify: `byline llm-ping` → real PONG; `pytest` green with mocks, no server needed)
+      — 2026-12-06: done; live ping PONG 0.8s; BYLINE_LIVE=1 suite 12/12; mocked 76 pass.
+- [ ] 2. Holdout selection: deterministic 8/58 pick, seed + list recorded in DECISIONS.md +
+      `configs/holdout.json` (verify: file validates; disjoint from a dry-run extraction pair list) — **user approves**
+- [ ] 3. String alignment: normalize + difflib over interview first-class spans × article passages, all 58 pairs →
+      `data/derived/alignments.jsonl` (verify: pair 01 recovers the hand experiment's alignments incl. the
+      near-verbatim ex_015→pass links; corpus-wide match-quality distribution plausible; holdout pairs aligned
+      is fine — alignment is not chain extraction)
+- [ ] 4. Taxonomy pilot: open-label editorial operations on 5 diverse pairs (museum/casting/theater/actx/qa-format),
+      trim/merge §3's ten ops on evidence → `configs/editorial_taxonomy.json` + one-line rationale per change
+      (verify: every pilot label maps to a taxonomy op; each op has ≥1 exemplar span id)
+- [ ] 5. Schema + extraction module: pydantic §4.2 v1.2; `byline extract-chain --pair 01`; run on pair 01
+      (verify: chain validates; operation + central_theme agree with the gold hand chain; notes-derived evidence
+      carries `author_documented`; decide thinking-off vs on and record in PROGRESS)
+- [ ] 6. Corpus extraction run: all non-holdout pairs → `data/derived/thought_chains.jsonl` + failures file
+      (verify: every chain validates; zero holdout pairs present; spot-check 3 pairs vs manual reading;
+      report operation distribution + tier counts + mean latency)
+- [ ] 7. Calibration sheet (step 11 prep): `outputs/review-phase2-calibration.md` for ~10 stratified pairs
+      (incl. pair 01) with per-element checkboxes + agreement rubric (verify: sheet renders, every chain element
+      reviewable; agreement computable after user verdicts)
+- [ ] 8. Full check + closeout: `uv run ruff check . && uv run pytest -q`, update PLAN/PROGRESS
+      (verify: clean)
 
-Done when: all steps ticked; `uv run ruff check .` and `uv run pytest -q` pass; `data/derived/style/` has 58
-article profiles; `data/indices/` has the two vector stores; corpus untouched (`git status` on corpus dir clean);
-work left uncommitted for user review.
+Done when: all steps ticked; ruff + pytest pass; `data/derived/alignments.jsonl` covers 58 pairs;
+`data/derived/thought_chains.jsonl` covers all non-holdout pairs with 100% schema validation (failures listed);
+`author_documented` vs `model_inferred` counts reported and separated; calibration sheet generated;
+holdout pairs appear in **no** chain artifact; corpus untouched; work left uncommitted for user review.
+Phase 2 acceptance (measured agreement rate) completes after the user reviews the calibration sheet.
